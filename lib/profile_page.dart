@@ -192,7 +192,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
                           const SizedBox(height: 12),
 
-                          // 投稿した文章
+                          // 投稿した文章aa
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 15),
                             child: Text(
