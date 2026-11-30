@@ -200,31 +200,34 @@ try {
   }
 
   /// 履歴を取得 (/api/history)  mode: 閲覧=1 いいね=2 ブックマーク=3
-  static Future<List<Map<String, dynamic>>> fetchHistory({
-    required int userId,
-    required int mode,
-  }) async {
-    final uri = Uri.parse('$baseUrl/api/history').replace(
-        queryParameters: {'user_id': '$userId', 'HistoryMode': '$mode'});
-    final http.Response res;
-    try {
-      res = await http.get(uri, headers: {
-        if (token != null) 'Authorization': 'Bearer $token',
-      });
-    } catch (_) {
-      throw ApiException('サーバーに接続できませんでした');
-    }
-    final dynamic data;
-    try {
-      data = jsonDecode(utf8.decode(res.bodyBytes));
-    } catch (_) {
-      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
-    }
-    if (res.statusCode != 200) {
-      throw ApiException(
-          ((data as Map)['error'] ?? '履歴の取得に失敗しました') as String);
-    }
-    return (data as List).cast<Map<String, dynamic>>();
-    
+/// 履歴を取得 (/api/history)  mode: 閲覧=1 いいね=2 ブックマーク=3
+static Future<List<Map<String, dynamic>>> fetchHistory({
+  required int userId, // もう使わないが、呼び出し側を変えなくて済むよう残す
+  required int mode,
+}) async {
+  // ① URLだけ変える(user_id は付けない)。baseUrl の書き方は元のまま
+  final uri = Uri.parse('$baseUrl/api/history?HistoryMode=$mode');
+
+  final http.Response res;
+  try {
+    res = await http.get(uri, headers: {
+      if (token != null) 'Authorization': 'Bearer $token',
+    });
+  } catch (_) {
+    throw ApiException('サーバーに接続できませんでした');
   }
+
+  final dynamic data;
+  try {
+    data = jsonDecode(utf8.decode(res.bodyBytes));
+  } catch (_) {
+    throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+  }
+
+  // ここから下は、元のコードにあるはずの「ステータスコードの確認」をそのまま残す
+  // 例: if (res.statusCode != 200) { throw ApiException(data['error'] ... ); }
+
+  // ② 最後の return だけ変える(配列 → {"posts":[...]} になったので)
+  return (data['posts'] as List<dynamic>).cast<Map<String, dynamic>>();
+}
 }

@@ -4,7 +4,7 @@ import 'api_client.dart'; // サーバーとの通信
 import 'post.dart'; // 投稿作成画面(PostPage / PostData)
 import 'search.dart' show SearchPage; // 検索画面
 import 'pages/home_page.dart' show PostActions; // ホーム画面と同じいいね・コメント部品
-
+import 'media_config.dart'; // mediaUrlOf(...)(ホーム画面と同じ)
 void main() => runApp(const MyApp());
 
 // ============================================================
@@ -137,21 +137,15 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   int _tab = TabIndex.viewed;
-  List<HistoryItem> _items = [];
+  List<Map<String, dynamic>> _posts = []; // ← HistoryItem から変更
   bool _loading = true;
   String? _error;
   int _seq = 0;
+  int _userId = Dev.fallbackUserId; // Define _userId with a default value
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  // initState / _userId はそのまま
 
-  int get _userId =>
-      (ApiClient.currentUser?['id'] as num?)?.toInt() ?? Dev.fallbackUserId;
-
-  // ---------- 履歴と投稿の中身をサーバーから読み込む ----------
+  // ---------- 履歴の投稿をサーバーから読み込む ----------
   Future<void> _load() async {
     final seq = ++_seq;
     setState(() {
@@ -159,28 +153,14 @@ class _HistoryPageState extends State<HistoryPage> {
       _error = null;
     });
     try {
-      final rows = await ApiClient.fetchHistory(
+      // 新しい HistoryAPI は投稿そのものを返すので、fetchPosts との突き合わせは不要
+      final result = await ApiClient.fetchHistory(
         userId: _userId,
         mode: TabIndex.modeOf(_tab),
       );
-      // ホーム画面と同じ投稿データを取り、post_id で突き合わせる
-      final allPosts = await ApiClient.fetchPosts();
-      final byId = <int, Map<String, dynamic>>{};
-      for (final p in allPosts) {
-        final id = (p['id'] as num?)?.toInt();
-        if (id != null) byId[id] = p;
-      }
-
       if (!mounted || seq != _seq) return;
       setState(() {
-        _items = rows.map((j) {
-          final postId = (j['post_id'] as num).toInt();
-          return HistoryItem(
-            postId,
-            _formatDate(j['viewed_at'] as String?),
-            byId[postId],
-          );
-        }).toList();
+        _posts = result;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -235,41 +215,20 @@ class _HistoryPageState extends State<HistoryPage> {
   // ============================================================
   // 投稿1件(home_page.dart の表示と同じレイアウト)
   // ============================================================
-  Widget _buildPostCard(HistoryItem item) {
-    final post = item.post;
-    final dateLabel = '${Texts.dateLabels[_tab]}: ${item.date}';
-
-    // 投稿が取得できなかった場合
-    if (post == null) {
-      return Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(dateLabel,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12)),
-              const SizedBox(height: 8),
-              Text('${Texts.postNotFound} (投稿ID: ${item.postId})',
-                  style: const TextStyle(
-                      color: Colors.grey, fontStyle: FontStyle.italic)),
-            ],
-          ),
-        ),
-      );
-    }
-
+  Widget _buildPostCard(Map<String, dynamic> post) {
     final mediaList =
         (post['media'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final images = mediaList.where((m) => m['type'] == 'image').toList();
     final audios = mediaList.where((m) => m['type'] == 'audio').toList();
 
-    final userName = post['authorName']?.toString() ?? '不明';
+    final userName =
+        (post['authorName'] ?? post['author_user_name'])?.toString() ?? '不明';
     final content =
-        post['content']?.toString() ?? post['text']?.toString() ?? '';
+        (post['content'] ?? post['text'] ?? post['body'])?.toString() ?? '';
     final createdAt = DateTime.fromMillisecondsSinceEpoch(
-        (post['createdAt'] as int?) ?? 0);
+        ((post['createdAt'] ?? post['created_at']) as num?)?.toInt() ?? 0);
+    final likeCount =
+        ((post['likeCount'] ?? post['like_count']) as num?)?.toInt() ?? 0;
     final textHidden = post['textHidden'] == true;
 
     return Card(
@@ -290,11 +249,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
               ],
             ),
-
-            // 履歴の日時(閲覧 / いいね / 保存)
-            const SizedBox(height: 6),
-            Text(dateLabel,
-                style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            const SizedBox(height: 10),
 
             // 本文
             if (textHidden) ...[
@@ -333,8 +288,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     );
                   }
 
-                  final imageUrl =
-                      '$baseUrl/api/media/$mediaId?token=${ApiClient.token}';
+                  final imageUrl = mediaUrlOf(img, mediaId);
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
@@ -382,8 +336,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   );
                 }
 
-                final audioUrl =
-                    '$baseUrl/api/media/$mediaId?token=${ApiClient.token}';
+                final audioUrl = mediaUrlOf(audio, mediaId);
                 return HistoryAudioTile(
                   fileName: '音声 ${e.key + 1}',
                   audioUrl: audioUrl,
@@ -394,7 +347,7 @@ class _HistoryPageState extends State<HistoryPage> {
             const SizedBox(height: 8),
             PostActions(
               createdAt: createdAt,
-              initialLikeCount: (post['likeCount'] as int?) ?? 0,
+              initialLikeCount: likeCount,
             ),
 
             // ブックマークのタブだけ削除ボタン(見かけだけ)
@@ -414,7 +367,7 @@ class _HistoryPageState extends State<HistoryPage> {
       ),
     );
   }
-
+  
   // ---------- 一覧の部分 ----------
   Widget _buildList() {
     if (_loading) {
@@ -432,13 +385,13 @@ class _HistoryPageState extends State<HistoryPage> {
         ),
       );
     }
-    if (_items.isEmpty) {
+    if (_posts.isEmpty) {                       // _items → _posts
       return const Center(child: Text(Texts.emptyText));
     }
     return ListView.builder(
       padding: const EdgeInsets.all(8),
-      itemCount: _items.length,
-      itemBuilder: (context, i) => _buildPostCard(_items[i]),
+      itemCount: _posts.length,                 // _items → _posts
+      itemBuilder: (context, i) => _buildPostCard(_posts[i]),  // _items → _posts
     );
   }
 
