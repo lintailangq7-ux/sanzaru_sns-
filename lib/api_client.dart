@@ -251,4 +251,51 @@ try {
     }
     return data as Map<String, dynamic>;
   }
+
+
+    /// プロフィール更新 (PUT /api/mypage)
+  static Future<Map<String, dynamic>> updateProfile({
+    required String displayName,
+    required String bio,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/mypage');
+
+    final http.Response res;
+    try {
+      res = await http.put(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        },
+        body: {
+          'displayName': displayName,
+          'bio': bio,
+        },
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+
+    final Map<String, dynamic> data;
+    try {
+      data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+    }
+
+    if (res.statusCode == 401) {
+      throw ApiException('ログインが必要です');
+    }
+    if (res.statusCode != 200 || data['ok'] != true) {
+      throw ApiException((data['error'] ?? '更新に失敗しました') as String);
+    }
+
+    // ユーザー情報を最新に更新
+    if (data['user'] != null) {
+      currentUser = data['user'] as Map<String, dynamic>;
+    }
+    return data;
+  }
+
 }

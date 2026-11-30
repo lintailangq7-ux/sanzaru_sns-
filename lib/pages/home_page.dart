@@ -3,6 +3,7 @@ import '../api_client.dart';
 import '../media_config.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'post.dart';
+import '../user_profile_page.dart';
 import '../Search.Dart' as search;
 import '../profile_page.dart';
 
@@ -331,14 +332,24 @@ void openProfilePage(){
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ユーザー名
+          // ユーザー名(アイコン・名前を押すとプロフィール)
           Row(
             children: [
-              const CircleAvatar(child: Icon(Icons.person)),
-              const SizedBox(width: 10),
-              Text(
-                userName,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              InkWell(
+                onTap: () => openUserProfile(context, postUserId),
+                borderRadius: BorderRadius.circular(20),
+                child: Row(
+                  children: [
+                    const CircleAvatar(child: Icon(Icons.person)),
+                    const SizedBox(width: 10),
+                    Text(
+                      userName,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(monkeyEmoji(post['authorType']?.toString())),
+                  ],
+                ),
               ),
             ],
           ),
