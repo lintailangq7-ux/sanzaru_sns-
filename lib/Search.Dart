@@ -229,48 +229,32 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   
-
-    // ---------- 画像検索の実行 ----------
+   // ---------- 画像検索: ----------
   Future<void> _searchByImage() async {
     final image = _selectedImage;
     if (image == null) return;
-    try {
-      final bytes = await image.readAsBytes();
-      final posts = await ApiClient.searchByImage(UploadFile(bytes, image.name));
-      if (!mounted) return;
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MediaSearchResultPage(title: '画像検索の結果', posts: posts),
-        ),
-      );
-    } on ApiException catch (e) {
-      _showMessage(e.message);
-    }
+    final bytes = await image.readAsBytes();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SearchResultPage(image: UploadFile(bytes, image.name)),
+      ),
+    );
   }
   // ---------- 音声検索の実行 ----------
-  Future<void> _searchByVoice() async {
+   Future<void> _searchByVoice() async {
     final audio = _selectedAudio;
     if (audio == null) return;
-    _showMessage('検索中...');
-    try {
-      final bytes = await audio.readAsBytes();
-      debugPrint('音声検索: ${audio.name} ${bytes.length}バイト');
-      final posts = await ApiClient.searchByAudio(UploadFile(bytes, audio.name));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MediaSearchResultPage(title: '音声検索の結果', posts: posts),
-        ),
-      );
-    } on ApiException catch (e) {
-      _showMessage(e.message);
-    } catch (e) {
-      debugPrint('音声検索エラー: $e');
-      _showMessage('エラー: $e');
-    }
+    final bytes = await audio.readAsBytes();
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SearchResultPage(audio: UploadFile(bytes, audio.name)),
+      ),
+    );
   }
 
   // ---------- 音声検索ボタン:Chromeはファイルを選ぶ / アプリはマイクで録音 ----------
@@ -307,27 +291,18 @@ class _SearchPageState extends State<SearchPage> {
         _showMessage('録音が短すぎます。1秒以上録音してください');
         return;
       }
-      _showMessage('検索中...');
-      debugPrint('音声検索: ${wav.bytes.length}バイト');
-      final posts = await ApiClient.searchByAudio(wav);
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => MediaSearchResultPage(title: '音声検索の結果', posts: posts),
-        ),
+        MaterialPageRoute(builder: (_) => SearchResultPage(audio: wav)),
       );
-    } on ApiException catch (e) {
-      setState(() => _recording = false);
-      _showMessage(e.message);
     } catch (e) {
       debugPrint('音声検索エラー: $e');
-      setState(() => _recording = false);
+      if (mounted) setState(() => _recording = false);
       _showMessage('エラー: $e');
     }
   }
-
   // ---------- 画面の下にメッセージを出す(見た目は変えない) ----------
   void _showMessage(String text) {
     ScaffoldMessenger.of(context)
