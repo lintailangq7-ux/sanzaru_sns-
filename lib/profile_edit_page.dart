@@ -151,59 +151,43 @@ Widget bottomIcon(IconData icon, double size, String name) {
   }
 
   // 保存
-  // 保存
   Future<void> _saveProfile() async {
-    final name = _nameController.text.trim();
-    final bio = _bioController.text.trim();
-
-    // 入力チェック
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('名前を入力してください')),
+    try{
+      final success = await widget.onSave?.call(
+      _nameController.text,
+      _bioController.text,
+      _birthday,
+      _iconImage,
+      _backgroundImage,
       );
-      return;
-    }
-    if (name.length > 50) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('名前は50文字までです')),
-      );
-      return;
-    }
-    if (bio.length > 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('自己紹介は200文字までです')),
-      );
-      return;
-    }
-
-    try {
-      // ✅ 画像を一緒に送信！
-      await ApiClient.updateProfile(
-        displayName: name,
-        bio: bio,
-        icon: _iconImage != null
-            ? UploadFile(_iconImage!, 'icon.jpg')
-            : null,
-      );
-      // コールバックがあれば呼び出す
-      widget.onSave?.call(name, bio, _birthday, _iconImage, _backgroundImage);
-
-      if (mounted) {
+      if(success == true){
+        //保存成功
+        Navigator.pop(context,true);
+        return;
+      }
+        //保存失敗
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('プロフィールを保存しました'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-        Navigator.pop(context, true);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('エラー: $e')),
-        );
-      }
+            content: Text('プロフィールの保存に失敗しました'),
+            ),);
+    }catch(e){
+        //エラー発生した場合
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('保存中にエラーが発生しました'),),);
     }
+    
+      
+  
+    //メッセージ表示
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('プロフィールを保存しました'),
+        duration:Duration(seconds: 2),
+      ),
+    );
+    //マイページに戻る
+    Navigator.pop(context);
   }
 
   @override

@@ -333,40 +333,27 @@ void openProfilePage(){
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ユーザー名(アイコン・名前を押すとプロフィール)
-Row(
-  children: [
-    InkWell(
-      onTap: () => openUserProfile(context, postUserId),
-      borderRadius: BorderRadius.circular(20),
-      child: Row(
-        children: [
-          Builder(
-            builder: (context) {
-              final iconPath = post['authorIcon']?.toString();
-              return CircleAvatar(
-                backgroundImage: iconPath != null && iconPath.isNotEmpty
-                    ? NetworkImage('$baseUrl/media/$iconPath')
-                    : null,
-                child: iconPath == null || iconPath.isEmpty
-                    ? const Icon(Icons.person)
-                    : null,
-              );
-            },
+                    // ユーザー名(アイコン・名前を押すとプロフィール)
+          Row(
+            children: [
+              InkWell(
+                onTap: () => openUserProfile(context, postUserId),
+                borderRadius: BorderRadius.circular(20),
+                child: Row(
+                  children: [
+                    const CircleAvatar(child: Icon(Icons.person)),
+                    const SizedBox(width: 10),
+                    Text(
+                      userName,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(monkeyEmoji(post['authorType']?.toString())),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Text(
-            userName,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(width: 6),
-          Text(monkeyEmoji(post['authorType']?.toString())),
-        ],
-      ),
-    ),
-  ],
-),
-const SizedBox(height: 10),
 
 
           // 本文

@@ -228,7 +228,8 @@ try {
     
   }
 
-    /// ユーザーのプロフィールと投稿一覧 (GET /api/mypage/{id})
+
+   /// ユーザーのプロフィールと投稿一覧 (GET /api/mypage/{id})
   static Future<Map<String, dynamic>> fetchProfile(int userId) async {
     final http.Response res;
     try {
@@ -251,51 +252,4 @@ try {
     }
     return data as Map<String, dynamic>;
   }
-
-
-    /// プロフィール更新 (PUT /api/mypage)
-  static Future<Map<String, dynamic>> updateProfile({
-    required String displayName,
-    required String bio,
-    UploadFile? icon, // ✅ 追加：アイコン画像
-  }) async {
-    final uri = Uri.parse('$baseUrl/api/mypage');
-
-    final req = http.MultipartRequest('POST', uri);
-    req.headers['Authorization'] = 'Bearer $token';
-    req.fields['displayName'] = displayName;
-    req.fields['bio'] = bio;
-
-    // ✅ アイコン画像があれば追加
-    if (icon != null) {
-      req.files.add(http.MultipartFile.fromBytes(
-        'icon',
-        icon.bytes,
-        filename: icon.name,
-      ));
-    }
-
-    final streamed = await req.send();
-    final res = await http.Response.fromStream(streamed);
-
-    final Map<String, dynamic> data;
-    try {
-      data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-    } catch (_) {
-      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
-    }
-
-    if (res.statusCode == 401) {
-      throw ApiException('ログインが必要です');
-    }
-    if (res.statusCode != 200 || data['ok'] != true) {
-      throw ApiException((data['error'] ?? '更新に失敗しました') as String);
-    }
-
-    if (data['user'] != null) {
-      currentUser = data['user'] as Map<String, dynamic>;
-    }
-    return data;
-  }
-
 }
