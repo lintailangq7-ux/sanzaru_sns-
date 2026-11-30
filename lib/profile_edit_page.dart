@@ -4,6 +4,10 @@ import 'package:image_picker/image_picker.dart';
 import 'Search.Dart';
 import 'pages/home_page.dart';
 import 'profile_page.dart';
+import 'package:srusns_frontend/api_client.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
 
 void main(){
   runApp(const MaterialApp(debugShowCheckedModeBanner: false,

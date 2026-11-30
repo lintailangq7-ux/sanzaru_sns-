@@ -227,4 +227,29 @@ try {
     return (data as List).cast<Map<String, dynamic>>();
     
   }
+
+
+   /// ユーザーのプロフィールと投稿一覧 (GET /api/mypage/{id})
+  static Future<Map<String, dynamic>> fetchProfile(int userId) async {
+    final http.Response res;
+    try {
+      res = await http.get(
+        Uri.parse('$baseUrl/api/mypage/$userId'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    final dynamic data;
+    try {
+      data = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException(
+          ((data as Map)['error'] ?? 'プロフィールを読み込めませんでした') as String);
+    }
+    return data as Map<String, dynamic>;
+  }
 }
