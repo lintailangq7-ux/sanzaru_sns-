@@ -257,25 +257,26 @@ try {
   static Future<Map<String, dynamic>> updateProfile({
     required String displayName,
     required String bio,
+    UploadFile? icon, // ✅ 追加：アイコン画像
   }) async {
     final uri = Uri.parse('$baseUrl/api/mypage');
 
-    final http.Response res;
-    try {
-      res = await http.put(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        },
-        body: {
-          'displayName': displayName,
-          'bio': bio,
-        },
-      );
-    } catch (_) {
-      throw ApiException('サーバーに接続できませんでした');
+    final req = http.MultipartRequest('POST', uri);
+    req.headers['Authorization'] = 'Bearer $token';
+    req.fields['displayName'] = displayName;
+    req.fields['bio'] = bio;
+
+    // ✅ アイコン画像があれば追加
+    if (icon != null) {
+      req.files.add(http.MultipartFile.fromBytes(
+        'icon',
+        icon.bytes,
+        filename: icon.name,
+      ));
     }
+
+    final streamed = await req.send();
+    final res = await http.Response.fromStream(streamed);
 
     final Map<String, dynamic> data;
     try {
@@ -291,7 +292,6 @@ try {
       throw ApiException((data['error'] ?? '更新に失敗しました') as String);
     }
 
-    // ユーザー情報を最新に更新
     if (data['user'] != null) {
       currentUser = data['user'] as Map<String, dynamic>;
     }

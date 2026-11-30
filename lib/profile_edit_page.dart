@@ -177,8 +177,16 @@ Widget bottomIcon(IconData icon, double size, String name) {
     }
 
     try {
-      // APIで更新
-      await ApiClient.updateProfile(displayName: name, bio: bio);
+      // ✅ 画像を一緒に送信！
+      await ApiClient.updateProfile(
+        displayName: name,
+        bio: bio,
+        icon: _iconImage != null
+            ? UploadFile(_iconImage!, 'icon.jpg')
+            : null,
+      );
+      // コールバックがあれば呼び出す
+      widget.onSave?.call(name, bio, _birthday, _iconImage, _backgroundImage);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
