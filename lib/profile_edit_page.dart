@@ -181,6 +181,9 @@ Widget bottomIcon(IconData icon, double size, String name) {
       await ApiClient.updateProfile(
         name: name,
         bio: bio,
+        birthday: _birthday, 
+        iconBytes: _iconImage, 
+        iconName: _iconImage != null ? 'icon.png' : null, 
       );
 
       if (mounted) {

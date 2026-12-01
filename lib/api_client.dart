@@ -300,44 +300,52 @@ class ApiClient {
 
 
     /// プロフィールを保存 (POST /api/mypage)。アイコンがあるときだけ multipart で送る
-  static Future<Map<String, dynamic>> updateProfile({
-    required String name,
-    required String bio,
-    Uint8List? iconBytes,
-    String? iconName,
-  }) async {
-    final http.Response res;
-    try {
-      if (iconBytes == null) {
-        // 文字だけ:フォーム形式
-        res = await http.post(
-          Uri.parse('$baseUrl/api/mypage'),
-          headers: {if (token != null) 'Authorization': 'Bearer $token'},
-          body: {'displayName': name, 'bio': bio},
-        );
-      } else {
-        // アイコン付き:multipart
-        final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/mypage'));
-        req.headers['Authorization'] = 'Bearer $token';
-        req.fields['displayName'] = name;
-        req.fields['bio'] = bio;
-        req.files.add(http.MultipartFile.fromBytes('icon', iconBytes,
-            filename: iconName ?? 'icon.png'));
-        res = await http.Response.fromStream(await req.send());
+ static Future<Map<String, dynamic>> updateProfile({
+  required String name,
+  required String bio,
+  DateTime? birthday, 
+  Uint8List? iconBytes,
+  String? iconName,
+}) async {
+  final http.Response res;
+  try {
+    if (iconBytes == null) {
+      // 文字だけ:フォーム形式
+      res = await http.post(
+        Uri.parse('$baseUrl/api/mypage'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+        body: {
+          'displayName': name,
+          'bio': bio,
+          if (birthday != null) 'birthday': birthday.toIso8601String(), // ✅ 追加
+        },
+      );
+    } else {
+      // アイコン付き:multipart
+      final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/mypage'));
+      req.headers['Authorization'] = 'Bearer $token';
+      req.fields['displayName'] = name;
+      req.fields['bio'] = bio;
+      if (birthday != null) { // ✅ 追加
+        req.fields['birthday'] = birthday.toIso8601String();
       }
-    } catch (_) {
-      throw ApiException('サーバーに接続できませんでした');
+      req.files.add(http.MultipartFile.fromBytes('icon', iconBytes,
+          filename: iconName ?? 'icon.png'));
+      res = await http.Response.fromStream(await req.send());
     }
-    final Map<String, dynamic> data;
-    try {
-      data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-    } catch (_) {
-      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
-    }
-    if (res.statusCode != 200) {
-      throw ApiException((data['error'] ?? '保存に失敗しました') as String);
-    }
-    currentUser = data['user'] as Map<String, dynamic>; // ログイン中の情報も、新しくする
-    return currentUser!;
+  } catch (_) {
+    throw ApiException('サーバーに接続できませんでした');
   }
+  final Map<String, dynamic> data;
+  try {
+    data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+  } catch (_) {
+    throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+  }
+  if (res.statusCode != 200) {
+    throw ApiException((data['error'] ?? '保存に失敗しました') as String);
+  }
+  currentUser = data['user'] as Map<String, dynamic>;
+  return currentUser!;
+}
 }

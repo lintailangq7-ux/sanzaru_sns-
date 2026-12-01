@@ -227,10 +227,8 @@ Future<void> openProfilePage() async {
   // ✅ 自分のIDを正しく取得
   final myUserId = ApiClient.currentUser?['id'] as int? ?? 0;
   final postUserId = (post['userId'] as int?) ?? 0;
-  final isMine = postUserId == myUserId;
-  final viewerType = ApiClient.currentUser?['accountType']?.toString() ?? 'unknown';
-  final iconPath = post['authorIcon']?.toString();
-  print('=== アイコンURL: $baseUrl/media/$iconPath');
+  
+ 
   return Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(

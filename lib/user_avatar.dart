@@ -18,11 +18,12 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final fallback = Icon(Icons.person, size: radius * 1.2);
     final name = iconName;
-    if (userId == null || userId == 0 || name == null || name.isEmpty || ApiClient.token == null) {
+    if (name == null || name.isEmpty) {
+      // アイコン名が無い → デフォルトアイコン
       return CircleAvatar(radius: radius, child: fallback);
     }
-    // v= にファイル名を付けておくと、アイコンを変えたとき、別のURLになる(古い画像が残らない)
-    final url = '$baseUrl/api/icon/$userId?token=${ApiClient.token}&v=$name';
+    // ✅ 方法A：/media/icons/ファイル名 で直接アクセス（トークン不要）
+    final url = '$baseUrl/media/icons/$name';
     return CircleAvatar(
       radius: radius,
       backgroundColor: Colors.grey.shade300,
