@@ -200,34 +200,80 @@ try {
   }
 
   /// 履歴を取得 (/api/history)  mode: 閲覧=1 いいね=2 ブックマーク=3
-/// 履歴を取得 (/api/history)  mode: 閲覧=1 いいね=2 ブックマーク=3
-static Future<List<Map<String, dynamic>>> fetchHistory({
-  required int userId, // もう使わないが、呼び出し側を変えなくて済むよう残す
-  required int mode,
-}) async {
-  // ① URLだけ変える(user_id は付けない)。baseUrl の書き方は元のまま
-  final uri = Uri.parse('$baseUrl/api/history?HistoryMode=$mode');
+  static Future<List<Map<String, dynamic>>> fetchHistory({
+    required int userId, // もう使わないが、呼び出し側を変えなくて済むよう残す
+    required int mode,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/history?HistoryMode=$mode');
 
-  final http.Response res;
-  try {
-    res = await http.get(uri, headers: {
-      if (token != null) 'Authorization': 'Bearer $token',
-    });
-  } catch (_) {
-    throw ApiException('サーバーに接続できませんでした');
+    final http.Response res;
+    try {
+      res = await http.get(uri, headers: {
+        if (token != null) 'Authorization': 'Bearer $token',
+      });
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+
+    final dynamic data;
+    try {
+      data = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+    }
+
+    if (res.statusCode != 200) {
+      throw ApiException(
+          ((data as Map)['error'] ?? '履歴の取得に失敗しました') as String);
+    }
+
+    // {"posts":[...]} の形で返ってくる
+    return ((data as Map)['posts'] as List<dynamic>).cast<Map<String, dynamic>>();
   }
 
-  final dynamic data;
-  try {
-    data = jsonDecode(utf8.decode(res.bodyBytes));
-  } catch (_) {
-    throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+  /// コメント一覧(古い順)
+  static Future<List<Map<String, dynamic>>> fetchComments(int postId) async {
+    final http.Response res;
+    try {
+      res = await http.get(
+        Uri.parse('$baseUrl/api/comment?Post_id=$postId'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    final dynamic data;
+    try {
+      data = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException(
+          ((data as Map)['error'] ?? 'コメントの読み込みに失敗しました') as String);
+    }
+    return (data as List).cast<Map<String, dynamic>>();
   }
 
-  // ここから下は、元のコードにあるはずの「ステータスコードの確認」をそのまま残す
-  // 例: if (res.statusCode != 200) { throw ApiException(data['error'] ... ); }
-
-  // ② 最後の return だけ変える(配列 → {"posts":[...]} になったので)
-  return (data['posts'] as List<dynamic>).cast<Map<String, dynamic>>();
-}
+  /// コメントを投稿(user_id はサーバーがトークンから決める)
+  static Future<void> postComment(int postId, String body) async {
+    final http.Response res;
+    try {
+      res = await http.post(
+        Uri.parse('$baseUrl/api/comment'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+        body: {'Post_id': '$postId', 'body': body}, // フォーム形式で送る
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode != 201) {
+      String message = 'コメントを送れませんでした';
+      try {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        if (data is Map && data['error'] != null) message = data['error'].toString();
+      } catch (_) {}
+      throw ApiException(message);
+    }
+  }
 }

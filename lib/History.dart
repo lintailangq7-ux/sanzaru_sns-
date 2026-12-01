@@ -346,9 +346,11 @@ class _HistoryPageState extends State<HistoryPage> {
 
             const SizedBox(height: 8),
             PostActions(
+              postId: (post['id'] as int?) ?? 0,
               createdAt: createdAt,
               initialLikeCount: likeCount,
-            ),
+              initialCommentCount: (post['replyCount'] as int?) ?? 0,
+            ), // PostActions
 
             // ブックマークのタブだけ削除ボタン(見かけだけ)
             if (_tab == TabIndex.bookmarked)
