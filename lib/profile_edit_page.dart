@@ -279,7 +279,7 @@ bottomNavigationBar: BottomNavigationBar(
             top: 0,
             left: 0,
             right: 0,
-            height: 170,
+            height: 200,
             child: Container(
               decoration: BoxDecoration(
                 color: const Color(0xFFE8F5E9),//上部背景色
@@ -389,13 +389,13 @@ bottomNavigationBar: BottomNavigationBar(
   // 名前
   Widget _buildNameField() {
     return Container(
-       margin: const EdgeInsets.only(top: 25),
-      height: 80,
+       margin: const EdgeInsets.only(top: 30),
+      height: 120,
       width: double.infinity,
       padding: const EdgeInsets.only(
         left: 20,
         right: 20,
-        top: 6,
+        top: 10,
       ),
       decoration: const BoxDecoration(
         border: Border(
@@ -409,19 +409,46 @@ bottomNavigationBar: BottomNavigationBar(
         children: [
           const SizedBox(
             width: 70,
-            child: Text('名前'),
-          ),
+             child: Padding(
+             padding: EdgeInsets.only(top: 0 ),
+             child: Text('名前',textAlign: TextAlign.left,),
 
+          ),
+          ),
           Expanded(
+            child:Padding(
+            padding: const EdgeInsets.only(
+              top: 14,
+              bottom: 0,
+              ),
             child: TextField(
               controller: _nameController,
               maxLength: 50, //最大５０文字
                 textAlignVertical: TextAlignVertical.center,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: '名前を入力',
-              
+              //入力していない場合
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: Color(0xFFB7D5BD),
+                ),
               ),
+              //入力の枠
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: Color(0xFF81C784),
+                  width: 1.5,
+                ),
+              ),
+              //文字数カウンターの高さ・余白
+              counterStyle: const TextStyle(
+                height: 1.5,
+              ) 
+              ),
+            ),
             ),
           ),
         ],
@@ -445,13 +472,13 @@ bottomNavigationBar: BottomNavigationBar(
       ),
 
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(
             width: 70,
             child: Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Text('自己紹介'),
+              padding: EdgeInsets.only(top: 0),
+              child: Text('自己紹介',textAlign: TextAlign.left,),
             ),
           ),
 
@@ -459,11 +486,26 @@ bottomNavigationBar: BottomNavigationBar(
             child: TextField(
               controller: _bioController,
               maxLength: 300, //最大３００文字
-              maxLines: 5,
+              maxLines: 5,//最大５行表示
               textAlignVertical: TextAlignVertical.top,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: '自己紹介を入力',
+                //入力していない場合
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(
+                    color: Color(0xFFB7D5BD),
+                  ),
+                ),
+                //入力中
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF81C784),
+                    width: 1.5,
+                  ),
+                ),
               ),
             ),
           ),
@@ -475,7 +517,7 @@ bottomNavigationBar: BottomNavigationBar(
   // 生年月日
   Widget _buildBirthdayField() {
     return Container(
-      height: 110,
+      height: 120,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
         horizontal: 20,
@@ -490,7 +532,7 @@ bottomNavigationBar: BottomNavigationBar(
         children: [
           const SizedBox(
             width: 70,
-            child: Text('生年月日'),
+            child: Text('生年月日',textAlign: TextAlign.left,),
           ),
 
           GestureDetector(
@@ -503,7 +545,7 @@ bottomNavigationBar: BottomNavigationBar(
                 ),
                 decoration: BoxDecoration(
                   border:Border.all(
-                    color: const Color(0xFFA5D6A7),//生年月日選択の枠線
+                    color: const Color(0xFFB7D5BD),//生年月日選択の枠線
                     width: 1.5
                     ),
                     borderRadius: BorderRadius.circular(8),

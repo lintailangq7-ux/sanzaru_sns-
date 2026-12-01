@@ -348,20 +348,21 @@ onPressed: _isPosting ? null : () async {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: Colors.blue,
+                 
                   child: Icon(
                     Icons.person,
                     color: Colors.white,
                   ),
                 ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 10),
                   Text(userName),
 
                 
               ],
             ),
 
-          
+          //ユーザー名と公開範囲の間の余白
+          const SizedBox(height: 20),
             // 公開範囲
             DropdownButton<String>(
               value: visibility,
@@ -437,12 +438,10 @@ onPressed: _isPosting ? null : () async {
 
             // 画像追加エリア
             const SizedBox(height: 15),
-
-            
-                  
            
 Container(
   width: double.infinity,
+  margin: const EdgeInsets.symmetric(horizontal: 5),
   padding: const EdgeInsets.all(12),
   decoration: BoxDecoration(
     border: Border.all(color: Colors.grey.shade400),
@@ -533,10 +532,11 @@ Container(
 
 
             // 音声追加エリア
-            
+             const SizedBox(height: 15),
 
 Container(
   width: double.infinity,
+  margin: const EdgeInsets.symmetric(horizontal: 5),
   padding: const EdgeInsets.all(12),
   decoration: BoxDecoration(
     border: Border.all(color: Colors.grey.shade400),
