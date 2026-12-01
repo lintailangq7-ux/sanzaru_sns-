@@ -59,36 +59,31 @@ class ApiClient {
       _authenticate('/api/register',
           {'email': email, 'displayName': displayName, 'password': password}, 201);
 
-  /// 投稿一覧を取得
+   /// 投稿一覧を取得
   static Future<List<Map<String, dynamic>>> fetchPosts({bool homeOnly = false}) async {
-final uri = Uri.parse('$baseUrl/api/posts').replace(
-    queryParameters: {'homeOnly': homeOnly.toString()},
-  );
-  final res = await http.get(
-    uri,
-    headers: {
-      if (token != null) 'Authorization': 'Bearer $token',
-    },
-  );
-
-  // ✅ デバッグ用：ステータスコードと内容を出力
-  print('=== ステータスコード: ${res.statusCode}');
-  print('=== レスポンス本文: ${res.body}');
-
-  if (res.statusCode != 200) {
-    throw ApiException('投稿の取得に失敗しました (${res.statusCode})');
+    final uri = Uri.parse('$baseUrl/api/posts')
+        .replace(queryParameters: {'homeOnly': homeOnly.toString()});
+    final http.Response res;
+    try {
+      res = await http.get(uri, headers: {
+        if (token != null) 'Authorization': 'Bearer $token',
+      });
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode == 401) {
+      throw ApiException('ログインの有効期限が切れました。ログインし直してください');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException('投稿の取得に失敗しました (${res.statusCode})');
+    }
+    try {
+      final Map<String, dynamic> data = jsonDecode(utf8.decode(res.bodyBytes));
+      return (data['posts'] as List).cast<Map<String, dynamic>>();
+    } catch (_) {
+      throw ApiException('投稿データの読み込みに失敗しました');
+    }
   }
-
-try {
-    final Map<String, dynamic> responseData = jsonDecode(utf8.decode(res.bodyBytes));
-    print('=== パース成功: $responseData');
-    final List<dynamic> data = responseData['posts'] as List;
-    return data.cast<Map<String, dynamic>>();
-  } catch (e) {
-    print('=== JSONパースエラー: $e');  // 👈 ここを追加！
-    throw ApiException('投稿データの読み込みに失敗しました: $e');
-  }
-}
 
   ///投稿を作成
   static Future<int> createPost({
@@ -300,5 +295,49 @@ try {
           ((data as Map)['error'] ?? 'プロフィールを読み込めませんでした') as String);
     }
     return data as Map<String, dynamic>;
+  }
+
+
+
+    /// プロフィールを保存 (POST /api/mypage)。アイコンがあるときだけ multipart で送る
+  static Future<Map<String, dynamic>> updateProfile({
+    required String name,
+    required String bio,
+    Uint8List? iconBytes,
+    String? iconName,
+  }) async {
+    final http.Response res;
+    try {
+      if (iconBytes == null) {
+        // 文字だけ:フォーム形式
+        res = await http.post(
+          Uri.parse('$baseUrl/api/mypage'),
+          headers: {if (token != null) 'Authorization': 'Bearer $token'},
+          body: {'displayName': name, 'bio': bio},
+        );
+      } else {
+        // アイコン付き:multipart
+        final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/mypage'));
+        req.headers['Authorization'] = 'Bearer $token';
+        req.fields['displayName'] = name;
+        req.fields['bio'] = bio;
+        req.files.add(http.MultipartFile.fromBytes('icon', iconBytes,
+            filename: iconName ?? 'icon.png'));
+        res = await http.Response.fromStream(await req.send());
+      }
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    final Map<String, dynamic> data;
+    try {
+      data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      throw ApiException('サーバーでエラーが起きました (${res.statusCode})');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException((data['error'] ?? '保存に失敗しました') as String);
+    }
+    currentUser = data['user'] as Map<String, dynamic>; // ログイン中の情報も、新しくする
+    return currentUser!;
   }
 }

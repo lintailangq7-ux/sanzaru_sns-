@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'api_client.dart';
 import 'media_config.dart';
+import 'user_avatar.dart';
 import 'user_profile_page.dart';
 import 'pages/home_page.dart' show PostActions;
 
@@ -32,7 +33,6 @@ class PostCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ユーザー名
-                        // ユーザー名(アイコン・名前を押すとプロフィール)
             Row(
               children: [
                 InkWell(
@@ -40,7 +40,10 @@ class PostCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   child: Row(
                     children: [
-                      const CircleAvatar(child: Icon(Icons.person)),
+                      UserAvatar(
+                        userId: post['userId'] as int?,
+                        iconName: post['authorIcon']?.toString(),
+                      ),
                       const SizedBox(width: 10),
                       Text(
                         userName,
