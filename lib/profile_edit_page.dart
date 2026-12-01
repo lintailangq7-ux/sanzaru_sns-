@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'Search.Dart';
 import 'pages/home_page.dart';
 import 'profile_page.dart';
+import 'api_client.dart';
 import 'package:srusns_frontend/api_client.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -152,38 +153,56 @@ Widget bottomIcon(IconData icon, double size, String name) {
 
   // 保存
   Future<void> _saveProfile() async {
-    try{
-      final success = await widget.onSave?.call(
-      _nameController.text,
-      _bioController.text,
-      _birthday,
-      _iconImage,
-      _backgroundImage,
+    final name = _nameController.text.trim();
+    final bio = _bioController.text.trim();
+
+    // 入力チェック
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('名前を入力してください')),
       );
-      if(success == true){
-        //保存成功
-        Navigator.pop(context,true);
-        return;
-      }
-        //保存失敗
+      return;
+    }
+    if (name.length > 50) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('名前は50文字までです')),
+      );
+      return;
+    }
+    if (bio.length > 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('自己紹介は200文字までです')),
+      );
+      return;
+    }
+
+    try {
+      // API呼び出し
+      await ApiClient.updateProfile(
+        name: name,
+        bio: bio,
+        birthday: _birthday, 
+        iconBytes: _iconImage, 
+        iconName: _iconImage != null ? 'icon.png' : null, 
+      );
+
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('プロフィールの保存に失敗しました'),
-            ),
+            content: Text('プロフィールを保存しました'),
+            duration: Duration(seconds: 2),
+          ),
         );
-            return; //失敗したら成功処理に進まない
-
-    }catch(e){
-        //エラー発生した場合
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('保存中にエラーが発生しました'),
-        ),
-      );
-          return;
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('保存に失敗しました: $e')),
+        );
+      }
     }
-    
-  }   
+  }
   
    
 

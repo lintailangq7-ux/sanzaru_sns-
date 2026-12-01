@@ -6,7 +6,7 @@ import 'post.dart';
 import '../user_profile_page.dart';
 import '../Search.Dart' as search;
 import '../profile_page.dart';
-
+import '../user_avatar.dart';
 
 
 
@@ -41,11 +41,14 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() => selectedIndex = 1); // 戻ってきたらホームの表示にする
   }
 //マイページへ遷移
-void openProfilePage(){
-  Navigator.push(
+Future<void> openProfilePage() async {
+  await Navigator.push(
     context,
-  MaterialPageRoute(
-    builder: (context) => const ProfilePage(),),);
+    MaterialPageRoute(
+      builder: (context) => const ProfilePage(),),);
+  if (!mounted) return;
+  setState(() => selectedIndex = 1); // 戻ってきたらホームの表示にする
+  _loadPosts(); // 名前やアイコンを変えたかもしれないので、読み込み直す
 }
  //選択中のタブ(おすすめ、フォロー中)
    int selectedTab = 0;
@@ -224,10 +227,8 @@ void openProfilePage(){
   // ✅ 自分のIDを正しく取得
   final myUserId = ApiClient.currentUser?['id'] as int? ?? 0;
   final postUserId = (post['userId'] as int?) ?? 0;
-  final isMine = postUserId == myUserId;
-  final viewerType = ApiClient.currentUser?['accountType']?.toString() ?? 'unknown';
-  final iconPath = post['authorIcon']?.toString();
-  print('=== アイコンURL: $baseUrl/media/$iconPath');
+  
+ 
   return Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(
@@ -243,14 +244,7 @@ void openProfilePage(){
                 borderRadius: BorderRadius.circular(20),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                        backgroundImage: iconPath != null && iconPath.isNotEmpty
-                        ? NetworkImage('$baseUrl/media/$iconPath')
-                        : null,
-                      child: iconPath == null || iconPath.isEmpty
-                          ? const Icon(Icons.person)
-                          : null,
-                    ),
+                    UserAvatar(userId: postUserId, iconName: post['authorIcon']?.toString()),
                     const SizedBox(width: 10),
                     Text(
                       userName,

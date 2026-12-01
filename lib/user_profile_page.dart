@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api_client.dart';
 import 'post_card.dart';
+import 'user_avatar.dart';
 
 /// アカウントの種類の絵文字
 String monkeyEmoji(String? type) {
@@ -71,7 +72,11 @@ class _UserProfilePageState extends State<UserProfilePage> {
         children: [
           Row(
             children: [
-              const CircleAvatar(radius: 36, child: Icon(Icons.person, size: 36)),
+              UserAvatar(
+                userId: (user['id'] as num?)?.toInt(),
+                iconName: user['iconPath']?.toString(),
+                radius: 36,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
