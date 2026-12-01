@@ -137,9 +137,11 @@ class PostCard extends StatelessWidget {
             ],
 
             const SizedBox(height: 8),
-            PostActions(
+           PostActions(
+              postId: (post['id'] as num?)?.toInt() ?? 0,
               createdAt: createdAt,
               initialLikeCount: (post['likeCount'] as num?)?.toInt() ?? 0,
+              initialCommentCount: (post['replyCount'] as num?)?.toInt() ?? 0,
             ),
           ],
         ),

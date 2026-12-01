@@ -53,10 +53,9 @@ void openProfilePage(){
 //共通メニューの選択状態
    int selectedIndex = 1;
    
-  // 投稿一覧
-  List<PostData> posts = [];
 
   // ★ここから追加: サーバーから取得した投稿
+  // 投稿一覧
   List<Map<String, dynamic>> serverPosts = [];
   bool _loading = true;
   String? _error;
@@ -183,104 +182,6 @@ void openProfilePage(){
 
           const SizedBox(height: 16),
 
-          // 新しく投稿した内容を表示
-          ...posts.map((post) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    // アカウント表示（現在は仮）
-                    const Row(
-                      children: [
-                        CircleAvatar(
-                          child: Icon(Icons.person),
-                        ),
-                        SizedBox(width: 10),
-                        Text(
-                          'ユーザー名',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // 公開範囲
-                    Text(
-                      post.visibility,
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 12,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // テキスト
-                    if (post.text.isNotEmpty)
-                      Text(post.text),
-
-                    // 画像
-                    if (post.images.isNotEmpty)
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: post.images.map((image) {
-                          return FutureBuilder(
-                            future: image.readAsBytes(),
-                            builder: (context, snapshot) {
-                              if (snapshot.hasData) {
-                                return ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(8),
-                                  child: Image.memory(
-                                    snapshot.data!,
-                                    width: 100,
-                                    height: 100,
-                                    fit: BoxFit.cover,
-                                  ),
-                                );
-                              }
-
-                              return const SizedBox(
-                                width: 100,
-                                height: 100,
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            },
-                          );
-                        }).toList(),
-                      ),
-
-                    // 音声
-                    ...post.audios.map((audio) {
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.audio_file,
-                          color: Colors.blue,
-                        ),
-                        title: Text(
-                          audio.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }),
-     
-                  ],
-                ),
-              ),
-            );
-          }),
-
 
           // ★サーバーから取得した投稿
           if (_loading)
@@ -325,7 +226,8 @@ void openProfilePage(){
   final postUserId = (post['userId'] as int?) ?? 0;
   final isMine = postUserId == myUserId;
   final viewerType = ApiClient.currentUser?['accountType']?.toString() ?? 'unknown';
-
+  final iconPath = post['authorIcon']?.toString();
+  print('=== アイコンURL: $baseUrl/media/$iconPath');
   return Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(
@@ -333,7 +235,7 @@ void openProfilePage(){
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-                    // ユーザー名(アイコン・名前を押すとプロフィール)
+        // ユーザー名(アイコン・名前を押すとプロフィール)
           Row(
             children: [
               InkWell(
@@ -341,7 +243,14 @@ void openProfilePage(){
                 borderRadius: BorderRadius.circular(20),
                 child: Row(
                   children: [
-                    const CircleAvatar(child: Icon(Icons.person)),
+                    CircleAvatar(
+                        backgroundImage: iconPath != null && iconPath.isNotEmpty
+                        ? NetworkImage('$baseUrl/media/$iconPath')
+                        : null,
+                      child: iconPath == null || iconPath.isEmpty
+                          ? const Icon(Icons.person)
+                          : null,
+                    ),
                     const SizedBox(width: 10),
                     Text(
                       userName,
@@ -470,9 +379,12 @@ if (textHidden) ...[
           ],
 
           const SizedBox(height: 8),
+          // ★コメント: postId とコメント数を渡す(コメントはサーバーから読む)
           PostActions(
+            postId: (post['id'] as int?) ?? 0,
             createdAt: createdAt,
             initialLikeCount: (post['likeCount'] as int?) ?? 0,
+            initialCommentCount: (post['replyCount'] as int?) ?? 0,
           ),
         ],
       ),
@@ -554,16 +466,17 @@ String formatPostTime(DateTime dateTime) {
 
 
 class PostActions extends StatefulWidget {
+  final int postId;
   final DateTime createdAt;
   final int initialLikeCount;
-  final List<String> initialComments;
-  
+  final int initialCommentCount;
+
   const PostActions({
     super.key,
+    required this.postId,
     required this.createdAt,
     this.initialLikeCount = 0,
-    this.initialComments = const [],
-    
+    this.initialCommentCount = 0,
   });
 
   @override
@@ -575,7 +488,13 @@ class _PostActionsState extends State<PostActions> {
   bool showComments = false;
 
   late int likeCount;
-  late List<String> comments;
+  late int commentCount;
+
+  // サーバーから取得したコメント
+  List<Map<String, dynamic>> comments = [];
+  bool _commentsLoading = false;
+  bool _sending = false;
+  String? _commentsError;
 
   final TextEditingController commentController =
       TextEditingController();
@@ -585,7 +504,7 @@ class _PostActionsState extends State<PostActions> {
     super.initState();
 
     likeCount = widget.initialLikeCount;
-    comments = List<String>.from(widget.initialComments);
+    commentCount = widget.initialCommentCount;
   }
 
   @override
@@ -594,16 +513,49 @@ class _PostActionsState extends State<PostActions> {
     super.dispose();
   }
 
-  // コメント追加
-  void addComment() {
+  // コメント一覧を読み込む
+  Future<void> _loadComments() async {
+    setState(() {
+      _commentsLoading = true;
+      _commentsError = null;
+    });
+    try {
+      final result = await ApiClient.fetchComments(widget.postId);
+      if (!mounted) return;
+      setState(() {
+        comments = result;
+        commentCount = result.length;
+        _commentsLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _commentsError = e.toString().replaceFirst('Exception: ', '');
+        _commentsLoading = false;
+      });
+    }
+  }
+
+  // コメント追加(サーバーへ送って、一覧を読み直す)
+  Future<void> addComment() async {
     final text = commentController.text.trim();
 
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
 
-    setState(() {
-      comments.add(text);
+    setState(() => _sending = true);
+    try {
+      await ApiClient.postComment(widget.postId, text);
+      if (!mounted) return;
       commentController.clear();
-    });
+      setState(() => _sending = false);
+      await _loadComments();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
   }
 
   @override
@@ -654,6 +606,8 @@ class _PostActionsState extends State<PostActions> {
                 setState(() {
                   showComments = !showComments;
                 });
+                // 開いたときに、サーバーから読み込む
+                if (showComments) _loadComments();
               },
               icon: const Icon(
                 Icons.comment_outlined,
@@ -661,7 +615,7 @@ class _PostActionsState extends State<PostActions> {
               ),
             ),
 
-            Text('${comments.length}'),
+            Text('$commentCount'),
           ],
         ),
 
@@ -669,32 +623,73 @@ class _PostActionsState extends State<PostActions> {
         if (showComments) ...[
           const Divider(),
 
-          ...comments.map((comment) {
-            return ListTile(
-              dense: true,
-              leading: const CircleAvatar(
-                radius: 16,
-                child: Icon(Icons.person, size: 18),
-              ),
-              title: Text(comment),
-            );
-          }),
+          if (_commentsLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_commentsError != null)
+            Column(
+              children: [
+                Text(_commentsError!),
+                TextButton(
+                  onPressed: _loadComments,
+                  child: const Text('再読み込み'),
+                ),
+              ],
+            )
+          else
+            ...comments.map((comment) {
+              final userName = comment['userName']?.toString() ?? '不明';
+              final body = comment['body']?.toString() ?? '';
+              final timeAgo = comment['timeAgo']?.toString() ?? '';
+              final likes = (comment['likeCount'] as int?) ?? 0;
+              final liked = comment['liked'] == true;
+
+              return ListTile(
+                dense: true,
+                leading: const CircleAvatar(
+                  radius: 16,
+                  child: Icon(Icons.person, size: 18),
+                ),
+                title: Text(
+                  userName,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text('$body\n$timeAgo'),
+                isThreeLine: true,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      liked ? Icons.favorite : Icons.favorite_border,
+                      size: 16,
+                      color: liked ? Colors.red : Colors.grey,
+                    ),
+                    const SizedBox(width: 4),
+                    Text('$likes'),
+                  ],
+                ),
+              );
+            }),
 
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: commentController,
+                  maxLength: 500,
                   decoration: const InputDecoration(
                     hintText: 'コメントを入力...',
                     border: OutlineInputBorder(),
                     isDense: true,
+                    counterText: '',
                   ),
                 ),
               ),
 
               IconButton(
-                onPressed: addComment,
+                onPressed: _sending ? null : addComment,
                 icon: const Icon(
                   Icons.send,
                   color: Colors.blue,
