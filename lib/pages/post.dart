@@ -354,7 +354,7 @@ onPressed: _isPosting ? null : () async {
                     color: Colors.white,
                   ),
                 ),
-                  const SizedBox(height: 20),
+                  const SizedBox(width: 20),
                   Text(userName),
 
                 
