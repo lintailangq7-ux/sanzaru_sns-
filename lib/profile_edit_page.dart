@@ -377,10 +377,10 @@ bottomNavigationBar: BottomNavigationBar(
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),//背景色
+                  color: const Color(0xFFE8F5E9),//背景色(プロフィールアイコン)
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFF9E9E9E),//プロフィールアイコン枠線
+                    color: const Color(0xFF757575),//プロフィールアイコン枠線
                     width: 1.5,
                   ),
                 ),
