@@ -4,6 +4,10 @@ import 'package:image_picker/image_picker.dart';
 import 'Search.Dart';
 import 'pages/home_page.dart';
 import 'profile_page.dart';
+import 'package:srusns_frontend/api_client.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
 
 void main(){
   runApp(const MaterialApp(debugShowCheckedModeBanner: false,
@@ -165,26 +169,23 @@ Widget bottomIcon(IconData icon, double size, String name) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('プロフィールの保存に失敗しました'),
-            ),);
+            ),
+        );
+            return; //失敗したら成功処理に進まない
+
     }catch(e){
         //エラー発生した場合
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('保存中にエラーが発生しました'),),);
+          content: Text('保存中にエラーが発生しました'),
+        ),
+      );
+          return;
     }
     
-      
+  }   
   
-    //メッセージ表示
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('プロフィールを保存しました'),
-        duration:Duration(seconds: 2),
-      ),
-    );
-    //マイページに戻る
-    Navigator.pop(context);
-  }
+   
 
   @override
   Widget build(BuildContext context) {
@@ -215,22 +216,53 @@ Widget bottomIcon(IconData icon, double size, String name) {
         ),
       ),
 
-      // 下部メニュー
-     bottomNavigationBar: Container(
-  height: 48,
-  decoration: const BoxDecoration(
-    border: Border(
-      top: BorderSide(color: Colors.black, width: 1.5),
+      // 下部メニュー（遷移）
+bottomNavigationBar: BottomNavigationBar(
+  
+  type: BottomNavigationBarType.fixed,
+
+  // マイページを選択状態にする
+  currentIndex: 2,
+
+  onTap: (index) {
+    if (index == 0) {
+      // 検索画面
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const SearchPage(),
+        ),
+      );
+
+    } else if (index == 1) {
+      // ホーム画面
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const HomePage(),
+        ),
+      );
+
+    } else if (index == 2) {
+      // マイページ
+      Navigator.pop(context);
+    }
+  },
+
+  items: const [
+    BottomNavigationBarItem(
+      icon: Icon(Icons.search),
+      label: '検索',
     ),
-  ),
-  child: Row(
-    mainAxisAlignment: MainAxisAlignment.spaceAround,
-    children: [
-      bottomIcon(Icons.search, 30, '検索'),
-      bottomIcon(Icons.home, 32, 'ホーム'),
-      bottomIcon(Icons.person, 30, 'マイページ'),
-    ],
-  ),
+    BottomNavigationBarItem(
+      icon: Icon(Icons.home),
+      label: 'ホーム',
+    ),
+    BottomNavigationBarItem(
+      icon: Icon(Icons.person),
+      label: 'マイページ',
+    ),
+  ],
 ),
     );
   }
@@ -250,7 +282,7 @@ Widget bottomIcon(IconData icon, double size, String name) {
             height: 170,
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.grey.shade200,
+                color: const Color(0xFFE8F5E9),//上部背景色
                 border: Border.all(
                   color: Colors.black,
                   width: 1,
@@ -265,7 +297,7 @@ Widget bottomIcon(IconData icon, double size, String name) {
                   : const Icon(
                       Icons.camera_alt,
                       size: 75,
-                      color: Colors.grey,
+                      color: const Color(0xFF81C784),//カメラアイコン
                     ),
             ),
           ),
@@ -295,29 +327,30 @@ Widget bottomIcon(IconData icon, double size, String name) {
               style: TextButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                )
               ),
-              child: const Text('保存'),
+              child: const Text('保存',
+              style: TextStyle(fontSize: 15,),),
             ),
           ),
 
-          // 背景画像変更
+          // 背景画像変更（画像選択）
           Positioned(
             top: 65,
             left: 0,
             right: 0,
             child: GestureDetector(
               onTap: () => _pickImage(false),
-              child: const Icon(
-                Icons.camera_alt,
-                size: 75,
-                color: Colors.grey,
-              ),
+             
             ),
           ),
 
           // プロフィールアイコン
           Positioned(
-            top: 150,
+            top: 160,
             left: 10,
             child: GestureDetector(
               onTap: () => _pickImage(true),
@@ -325,10 +358,10 @@ Widget bottomIcon(IconData icon, double size, String name) {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: const Color(0xFFE8F5E9),//背景色
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.grey.shade400,
+                    color: const Color(0xFF9E9E9E),//プロフィールアイコン枠線
                     width: 1.5,
                   ),
                 ),
@@ -340,9 +373,9 @@ Widget bottomIcon(IconData icon, double size, String name) {
                           fit: BoxFit.cover,
                         )
                       : const Icon(
-                          Icons.camera_alt,
+                          Icons.person,
                           size: 45,
-                          color: Colors.grey,
+                          color: const Color(0xFF81C784),//人物アイコン
                         ),
                 ),
               ),
@@ -356,10 +389,13 @@ Widget bottomIcon(IconData icon, double size, String name) {
   // 名前
   Widget _buildNameField() {
     return Container(
+       margin: const EdgeInsets.only(top: 25),
       height: 80,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
+      padding: const EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 6,
       ),
       decoration: const BoxDecoration(
         border: Border(
@@ -369,18 +405,22 @@ Widget bottomIcon(IconData icon, double size, String name) {
       ),
 
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(
-            width: 60,
+            width: 70,
             child: Text('名前'),
           ),
 
           Expanded(
             child: TextField(
               controller: _nameController,
+              maxLength: 50, //最大５０文字
+                textAlignVertical: TextAlignVertical.center,
               decoration: const InputDecoration(
                 border: InputBorder.none,
                 hintText: '名前を入力',
+              
               ),
             ),
           ),
@@ -418,8 +458,8 @@ Widget bottomIcon(IconData icon, double size, String name) {
           Expanded(
             child: TextField(
               controller: _bioController,
-              maxLines: null,
-              expands: true,
+              maxLength: 300, //最大３００文字
+              maxLines: 5,
               textAlignVertical: TextAlignVertical.top,
               decoration: const InputDecoration(
                 border: InputBorder.none,
@@ -453,12 +493,20 @@ Widget bottomIcon(IconData icon, double size, String name) {
             child: Text('生年月日'),
           ),
 
-          Expanded(
-            child: GestureDetector(
+          GestureDetector(
               onTap: _selectBirthday,
               child: Container(
+                width: 200,
                 padding: const EdgeInsets.symmetric(
-                  vertical: 15,
+                  horizontal: 10,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  border:Border.all(
+                    color: const Color(0xFFA5D6A7),//生年月日選択の枠線
+                    width: 1.5
+                    ),
+                    borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
@@ -468,82 +516,17 @@ Widget bottomIcon(IconData icon, double size, String name) {
 
                     const Icon(
                       Icons.calendar_month,
-                      color: Colors.grey,
+                      color: const Color(0xFF81C784),//カレンダーアイコン
                     ),
                   ],
                 ),
               ),
             ),
-          ),
         ],
-      ),
-    );
+          ),
+        
+      );
+    
   }
 
-  // 下部メニュー
- // 下部メニュー
-Widget _buildBottomNavigation() {
-  return Container(
-    height: 50,
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(
-        top: BorderSide(
-          color: Colors.black,
-          width: 1,
-        ),
-      ),
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        // 検索
-        IconButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const SearchPage(),
-              ),
-            );
-          },
-          icon: const Icon(
-            Icons.search,
-            size: 35,
-            color: Colors.black,
-          ),
-        ),
-
-        // ホーム
-        IconButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const HomePage(),
-              ),
-            );
-          },
-          icon: const Icon(
-            Icons.home,
-            size: 35,
-            color: Colors.black,
-          ),
-        ),
-
-        // マイページ
-        IconButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          icon: const Icon(
-            Icons.person,
-            size: 35,
-            color: Colors.black,
-          ),
-        ),
-      ],
-    ),
-  );
-}
 }

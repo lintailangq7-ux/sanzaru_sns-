@@ -3,6 +3,7 @@ import '../api_client.dart';
 import '../media_config.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'post.dart';
+import '../user_profile_page.dart';
 import '../Search.Dart' as search;
 import '../profile_page.dart';
 
@@ -52,10 +53,9 @@ void openProfilePage(){
 //共通メニューの選択状態
    int selectedIndex = 1;
    
-  // 投稿一覧
-  List<PostData> posts = [];
 
   // ★ここから追加: サーバーから取得した投稿
+  // 投稿一覧
   List<Map<String, dynamic>> serverPosts = [];
   bool _loading = true;
   String? _error;
@@ -108,6 +108,7 @@ void openProfilePage(){
   // ✅ 投稿後に最新の一覧を再取得
   _loadPosts();
 }
+
 
   @override
   Widget build(BuildContext context) {
@@ -181,104 +182,6 @@ void openProfilePage(){
 
           const SizedBox(height: 16),
 
-          // 新しく投稿した内容を表示
-          ...posts.map((post) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    // アカウント表示（現在は仮）
-                    const Row(
-                      children: [
-                        CircleAvatar(
-                          child: Icon(Icons.person),
-                        ),
-                        SizedBox(width: 10),
-                        Text(
-                          'ユーザー名',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // 公開範囲
-                    Text(
-                      post.visibility,
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 12,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // テキスト
-                    if (post.text.isNotEmpty)
-                      Text(post.text),
-
-                    // 画像
-                    if (post.images.isNotEmpty)
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: post.images.map((image) {
-                          return FutureBuilder(
-                            future: image.readAsBytes(),
-                            builder: (context, snapshot) {
-                              if (snapshot.hasData) {
-                                return ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(8),
-                                  child: Image.memory(
-                                    snapshot.data!,
-                                    width: 100,
-                                    height: 100,
-                                    fit: BoxFit.cover,
-                                  ),
-                                );
-                              }
-
-                              return const SizedBox(
-                                width: 100,
-                                height: 100,
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            },
-                          );
-                        }).toList(),
-                      ),
-
-                    // 音声
-                    ...post.audios.map((audio) {
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.audio_file,
-                          color: Colors.blue,
-                        ),
-                        title: Text(
-                          audio.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }),
-     
-                  ],
-                ),
-              ),
-            );
-          }),
-
 
           // ★サーバーから取得した投稿
           if (_loading)
@@ -323,7 +226,8 @@ void openProfilePage(){
   final postUserId = (post['userId'] as int?) ?? 0;
   final isMine = postUserId == myUserId;
   final viewerType = ApiClient.currentUser?['accountType']?.toString() ?? 'unknown';
-
+  final iconPath = post['authorIcon']?.toString();
+  print('=== アイコンURL: $baseUrl/media/$iconPath');
   return Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(
@@ -331,18 +235,35 @@ void openProfilePage(){
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ユーザー名
+        // ユーザー名(アイコン・名前を押すとプロフィール)
           Row(
             children: [
-              const CircleAvatar(child: Icon(Icons.person)),
-              const SizedBox(width: 10),
-              Text(
-                userName,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              InkWell(
+                onTap: () => openUserProfile(context, postUserId),
+                borderRadius: BorderRadius.circular(20),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                        backgroundImage: iconPath != null && iconPath.isNotEmpty
+                        ? NetworkImage('$baseUrl/media/$iconPath')
+                        : null,
+                      child: iconPath == null || iconPath.isEmpty
+                          ? const Icon(Icons.person)
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      userName,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(monkeyEmoji(post['authorType']?.toString())),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+
 
           // 本文
          

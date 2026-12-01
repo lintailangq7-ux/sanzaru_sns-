@@ -1,6 +1,8 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'api_client.dart';
+import 'media_config.dart';
+import 'user_profile_page.dart';
 import 'pages/home_page.dart' show PostActions;
 
 /// 投稿1件のカード(ホーム画面と同じ見た目)。検索結果などで使う
@@ -30,17 +32,27 @@ class PostCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ユーザー名
+                        // ユーザー名(アイコン・名前を押すとプロフィール)
             Row(
               children: [
-                const CircleAvatar(child: Icon(Icons.person)),
-                const SizedBox(width: 10),
-                Text(
-                  userName,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                InkWell(
+                  onTap: () => openUserProfile(context, post['userId'] as int?),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(child: Icon(Icons.person)),
+                      const SizedBox(width: 10),
+                      Text(
+                        userName,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(monkeyEmoji(post['authorType']?.toString())),
+                    ],
+                  ),
                 ),
               ],
             ),
-
             // 本文
             if (textHidden) ...[
               const SizedBox(height: 10),
@@ -74,8 +86,8 @@ class PostCard extends StatelessWidget {
                       ),
                     );
                   }
-                  final url =
-                      '$baseUrl/api/media/${img['id']}?token=${ApiClient.token}';
+                  final url = mediaUrlOf(img, img['id']);
+                  
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
@@ -119,8 +131,7 @@ class PostCard extends StatelessWidget {
                 }
                 return PostAudioTile(
                   fileName: '音声 ${e.key + 1}',
-                  audioUrl:
-                      '$baseUrl/api/media/${e.value['id']}?token=${ApiClient.token}',
+                  audioUrl: mediaUrlOf(e.value, e.value['id']),
                 );
               }),
             ],
