@@ -345,7 +345,7 @@ onPressed: _isPosting ? null : () async {
           children: [
 
             // アカウント表示
-            const Row(
+            Row(
               children: [
                 CircleAvatar(
                   backgroundColor: Colors.blue,
@@ -354,19 +354,14 @@ onPressed: _isPosting ? null : () async {
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(width: 10),
-                Text(
-                  'ユーザー名',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                  const SizedBox(height: 20),
+                  Text(userName),
+
+                
               ],
             ),
 
-            const SizedBox(height: 20),
-
+          
             // 公開範囲
             DropdownButton<String>(
               value: visibility,
@@ -615,10 +610,11 @@ Container(
     ],
   ),
 ),
-],
+          ],
+        ),
  ),
-),
 );
+
 
 }
 
@@ -629,3 +625,4 @@ Container(
     super.dispose();
 } 
 }    
+final userName = ApiClient.currentUser?['displayName']?.toString()?? '不明';
