@@ -184,6 +184,8 @@ Widget bottomIcon(IconData icon, double size, String name) {
         birthday: _birthday, 
         iconBytes: _iconImage, 
         iconName: _iconImage != null ? 'icon.png' : null, 
+        backgroundBytes: _backgroundImage,
+        backgroundName: _backgroundImage != null ? 'bg.jpg' : null,
       );
 
       if (mounted) {

@@ -11,6 +11,8 @@ class PostCard extends StatelessWidget {
   final Map<String, dynamic> post;
   const PostCard({super.key, required this.post});
 
+
+
   @override
   Widget build(BuildContext context) {
     final mediaList =

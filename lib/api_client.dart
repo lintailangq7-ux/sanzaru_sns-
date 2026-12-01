@@ -306,9 +306,15 @@ class ApiClient {
   DateTime? birthday, 
   Uint8List? iconBytes,
   String? iconName,
+  Uint8List? backgroundBytes,
+  String? backgroundName,
 }) async {
   final http.Response res;
   try {
+    final hasIcon = iconBytes != null;
+    final hasBackground = backgroundBytes != null;
+
+
     if (iconBytes == null) {
       // 文字だけ:フォーム形式
       res = await http.post(
@@ -329,8 +335,23 @@ class ApiClient {
       if (birthday != null) { // ✅ 追加
         req.fields['birthday'] = birthday.toIso8601String();
       }
-      req.files.add(http.MultipartFile.fromBytes('icon', iconBytes,
-          filename: iconName ?? 'icon.png'));
+      // ✅ アイコン画像
+      if (hasIcon) {
+        req.files.add(http.MultipartFile.fromBytes(
+          'icon', 
+          iconBytes!,
+          filename: iconName ?? 'icon.png'
+        ));
+      }
+      
+      // ✅ 背景画像を追加
+      if (hasBackground) {
+        req.files.add(http.MultipartFile.fromBytes(
+          'background', 
+          backgroundBytes!,
+          filename: backgroundName ?? 'background.jpg'
+        ));
+      }
       res = await http.Response.fromStream(await req.send());
     }
   } catch (_) {

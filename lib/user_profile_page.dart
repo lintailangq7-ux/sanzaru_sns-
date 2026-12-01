@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'api_client.dart';
 import 'post_card.dart';
 import 'user_avatar.dart';
@@ -35,11 +34,29 @@ String monkeyLabel(String? type) {
 /// アイコンや名前を押したとき、その人のプロフィール画面を開く
 void openUserProfile(BuildContext context, int? userId) {
   if (userId == null || userId == 0) return;
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => UserProfilePage(userId: userId)),
-  );
+
+  // ✅ 現在開いている画面の中から、同じユーザーのプロフィールを探す
+  bool alreadyOpen = false;
+  Navigator.popUntil(context, (route) {
+    if (route.settings.name == '/profile/$userId') {
+      alreadyOpen = true;
+      return false; // 見つかったらそこで止める = 古い方を閉じる
+    }
+    return true;
+  });
+
+  // ✅ すでに開かれていなかったら、新しく開く
+  if (!alreadyOpen) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(userId: userId),
+        settings: RouteSettings(name: '/profile/$userId'),
+      ),
+    );
+  }
 }
+
 
 /// ほかの人(または自分)のプロフィールと、過去の投稿を見る画面
 class UserProfilePage extends StatefulWidget {
@@ -65,51 +82,78 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Widget _buildHeader(Map<String, dynamic> user) {
     final type = user['type']?.toString();
     final bio = (user['bio'] ?? '').toString();
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final iconPath = user['iconPath']?.toString();
+    final bgPath = user['backgroundPath']?.toString(); // ✅ 追加
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ✅ 背景画像エリア 追加
+        SizedBox(
+          height: 160,
+          width: double.infinity,
+          child: bgPath != null && bgPath.isNotEmpty
+              ? Image.network(
+                  '$baseUrl/media/backgrounds/$bgPath',
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(color: const Color(0xFFE8F5E9));
+                  },
+                )
+              : Container(color: const Color(0xFFE8F5E9)),
+        ),
+
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              UserAvatar(
-                userId: (user['id'] as num?)?.toInt(),
-                iconName: user['iconPath']?.toString(),
-                radius: 36,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      (user['displayName'] ?? '').toString(),
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.bold),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Transform.translate(
+                    offset: const Offset(0, -40), // 背景に重ねて上に出す
+                    child: UserAvatar(
+                      userId: (user['id'] as num?)?.toInt(),
+                      iconName: iconPath,
+                      radius: 36,
                     ),
-                    const SizedBox(height: 4),
-                    Text('${monkeyEmoji(type)} ${monkeyLabel(type)}'),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          (user['displayName'] ?? '').toString(),
+                          style: const TextStyle(
+                              fontSize: 20, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('${monkeyEmoji(type)} ${monkeyLabel(type)}'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (bio.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(bio),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('投稿 ${_count(user, 'postCount')}'),
+                  const SizedBox(width: 16),
+                  Text('フォロー中 ${_count(user, 'followingCount')}'),
+                  const SizedBox(width: 16),
+                  Text('フォロワー ${_count(user, 'followerCount')}'),
+                ],
               ),
             ],
           ),
-          if (bio.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(bio),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Text('投稿 ${_count(user, 'postCount')}'),
-              const SizedBox(width: 16),
-              Text('フォロー中 ${_count(user, 'followingCount')}'),
-              const SizedBox(width: 16),
-              Text('フォロワー ${_count(user, 'followerCount')}'),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -136,7 +180,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
             );
           }
           final data = snap.data!;
-          final user = (data['user'] as Map).cast<String, dynamic>();
+          final user =
+              (data['user'] as Map).cast<String, dynamic>();
           final posts =
               ((data['posts'] as List?) ?? []).cast<Map<String, dynamic>>();
 
