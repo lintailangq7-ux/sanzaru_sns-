@@ -299,12 +299,15 @@ onPressed: _isPosting ? null : () async {
     }
 
     // サーバーに送信(指紋はサーバーが計算して保存する)
-    await ApiClient.createPost(
+    final newId = await ApiClient.createPost(
       body: postController.text.trim(),
       visibility: visibility,
       images: images,
       audios: audios,
     );
+
+    if (!mounted) return;
+    Navigator.pop(context, newId); // できた投稿のid を、ホームに返す
 
     
     if (!mounted) return;

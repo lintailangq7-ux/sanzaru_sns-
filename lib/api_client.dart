@@ -2,10 +2,16 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+const useServer = false;  // サーバー使うとき:true / ローカル:false
+
 String get baseUrl {
-  if (kIsWeb) return 'http://localhost:8080/SaruSNS';
-  if (defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8080/SaruSNS';
-  return 'http://localhost:8080/SaruSNS';
+  if (useServer) {
+    return 'http://10.22.107.227:8080/app';
+  } else {
+    if (kIsWeb) return 'http://localhost:8080/SaruSNS';
+    if (defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8080/SaruSNS';
+    return 'http://localhost:8080/SaruSNS';
+  }
 }
 
 /// 画面に出してよいエラー
@@ -272,7 +278,26 @@ class ApiClient {
     }
   }
 
-
+  /// 投稿を1件取得 (GET /api/posts/{id})
+  static Future<Map<String, dynamic>> fetchPost(int id) async {
+    final http.Response res;
+    try {
+      res = await http.get(
+        Uri.parse('$baseUrl/api/posts/$id'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode == 404) throw ApiException('投稿が見つかりません');
+    if (res.statusCode != 200) throw ApiException('投稿を取得できませんでした (${res.statusCode})');
+    try {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      throw ApiException('投稿データの読み込みに失敗しました');
+    }
+  }
+  
    /// ユーザーのプロフィールと投稿一覧 (GET /api/mypage/{id})
   static Future<Map<String, dynamic>> fetchProfile(int userId) async {
     final http.Response res;
