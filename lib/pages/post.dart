@@ -7,6 +7,10 @@ import '../Search.Dart' as search;
 import 'home_page.dart';   
 import '../api_client.dart';
 
+void main(){
+  runApp(const MaterialApp(debugShowCheckedModeBanner: false,
+  home: PostPage(),),);
+}
 
 
 class PostData{
@@ -262,16 +266,30 @@ Future<void> toggleAudio(int index) async {
 }
   @override
   Widget build(BuildContext context) {
+    print('ログイン情報: ${ApiClient.currentUser}');
+    final userName = ApiClient.currentUser?['displayName']?.toString()?? '不明';
+
+
     return Scaffold(
-      backgroundColor: Colors.white,
+ 
       //上部メニュー
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back,
+          color:Colors.black,
+          size:28,
+          ),
+          onPressed:(){
+            Navigator.pop(context);
+          },
+          ),
+          
         title: const Text('投稿作成',style: TextStyle(color:Colors.black),
         ),
         iconTheme: const IconThemeData(color: Colors.black),
         actions: [
-          TextButton(
+          OutlinedButton(
 onPressed: _isPosting ? null : () async {
   if(postController.text.trim().isEmpty &&
       selectedImages.isEmpty &&
@@ -329,6 +347,21 @@ onPressed: _isPosting ? null : () async {
     if (mounted) setState(() => _isPosting = false);
   }
 },
+      style: OutlinedButton.styleFrom(
+      side: BorderSide(
+        color: Colors.grey.shade400,
+        width: 1,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 8,
+      ),
+      minimumSize: const Size(0,38),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
           child: const Text('投稿',
           style: TextStyle(
             color:Colors.blue,
@@ -393,6 +426,7 @@ onPressed: _isPosting ? null : () async {
               width: double.infinity,
               height: 180,
               child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 5),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   border: Border.all(
@@ -420,7 +454,7 @@ onPressed: _isPosting ? null : () async {
                     // ハッシュタグ追加ボタン
                     Align(
                       alignment: Alignment.bottomLeft,
-                      child: TextButton.icon(
+                      child: OutlinedButton.icon(
                         onPressed: addHashtag,
                         icon: const Icon(
                           Icons.add,
@@ -432,6 +466,7 @@ onPressed: _isPosting ? null : () async {
                             color: Colors.blue,
                           ),
                         ),
+                       
                       ),
                     ),
                   ],
@@ -628,4 +663,4 @@ Container(
     super.dispose();
 } 
 }    
-final userName = ApiClient.currentUser?['displayName']?.toString()?? '不明';
+

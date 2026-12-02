@@ -211,7 +211,7 @@ Widget bottomIcon(IconData icon, double size, String name) {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+    
 
       body: SafeArea(
         bottom: false,
