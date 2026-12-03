@@ -586,7 +586,7 @@ Container(
         child: OutlinedButton.icon(
           onPressed: addAudio,
           icon: const Icon(
-            Icons.add,
+            Icons.mic,
             color: Colors.blue,
           ),
           label: const Text(
