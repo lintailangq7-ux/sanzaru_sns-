@@ -278,6 +278,42 @@ class ApiClient {
     }
   }
 
+
+  /// 投稿一覧を1ページ分取得。before より古い投稿を limit 件(hasMore は、続きがあるか)
+  static Future<({List<Map<String, dynamic>> posts, bool hasMore})> fetchPostsPage({
+    bool homeOnly = false,
+    int before = 0,
+    int limit = 20,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/posts').replace(queryParameters: {
+      'homeOnly': homeOnly.toString(),
+      'limit': '$limit',
+      if (before > 0) 'before': '$before',
+    });
+    final http.Response res;
+    try {
+      res = await http.get(uri, headers: {
+        if (token != null) 'Authorization': 'Bearer $token',
+      });
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode == 401) {
+      throw ApiException('ログインの有効期限が切れました。ログインし直してください');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException('投稿の取得に失敗しました (${res.statusCode})');
+    }
+    try {
+      final Map<String, dynamic> data = jsonDecode(utf8.decode(res.bodyBytes));
+      return (
+        posts: (data['posts'] as List).cast<Map<String, dynamic>>(),
+        hasMore: data['hasMore'] == true,
+      );
+    } catch (_) {
+      throw ApiException('投稿データの読み込みに失敗しました');
+    }
+  }
   /// 投稿を1件取得 (GET /api/posts/{id})
   static Future<Map<String, dynamic>> fetchPost(int id) async {
     final http.Response res;

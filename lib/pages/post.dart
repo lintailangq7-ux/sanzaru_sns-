@@ -317,7 +317,7 @@ onPressed: _isPosting ? null : () async {
     }
 
     // サーバーに送信(指紋はサーバーが計算して保存する)
-    final newId = await ApiClient.createPost(
+final newId = await ApiClient.createPost(
       body: postController.text.trim(),
       visibility: visibility,
       images: images,
@@ -325,12 +325,9 @@ onPressed: _isPosting ? null : () async {
     );
 
     if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context); // 閉じる前に取っておく
     Navigator.pop(context, newId); // できた投稿のid を、ホームに返す
-
-    
-    if (!mounted) return;
-    Navigator.pop(context); // 成功したら戻る
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       const SnackBar(content: Text('投稿しました！')),
     );
   } on ApiException catch (e) {
