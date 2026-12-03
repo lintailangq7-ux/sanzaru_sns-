@@ -236,6 +236,8 @@ Future<void> openProfilePage() async {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
+
         // ユーザー名(アイコン・名前を押すとプロフィール)
           Row(
             children: [
