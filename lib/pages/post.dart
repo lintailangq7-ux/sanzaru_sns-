@@ -317,17 +317,17 @@ onPressed: _isPosting ? null : () async {
     }
 
     // サーバーに送信(指紋はサーバーが計算して保存する)
-    await ApiClient.createPost(
+final newId = await ApiClient.createPost(
       body: postController.text.trim(),
       visibility: visibility,
       images: images,
       audios: audios,
     );
 
-    
     if (!mounted) return;
-    Navigator.pop(context); // 成功したら戻る
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context); // 閉じる前に取っておく
+    Navigator.pop(context, newId); // できた投稿のid を、ホームに返す
+    messenger.showSnackBar(
       const SnackBar(content: Text('投稿しました！')),
     );
   } on ApiException catch (e) {
@@ -586,7 +586,7 @@ Container(
         child: OutlinedButton.icon(
           onPressed: addAudio,
           icon: const Icon(
-            Icons.add,
+            Icons.mic,
             color: Colors.blue,
           ),
           label: const Text(

@@ -60,6 +60,7 @@ Future<void> openProfilePage() async {
   // ★ここから追加: サーバーから取得した投稿
   // 投稿一覧
   List<Map<String, dynamic>> serverPosts = [];
+  List<Map<String, dynamic>> _pinned = [];
   bool _loading = true;
   String? _error;
 
@@ -100,21 +101,31 @@ Future<void> openProfilePage() async {
     }
   }
 
-  // 最新投稿内容を受け取る
+  // 投稿画面を開く。投稿できたら、その投稿を一番上に出す
   Future<void> openPostPage() async {
-  await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const PostPage(),
-    ),
-  );
-  // ✅ 投稿後に最新の一覧を再取得
-  _loadPosts();
-}
+    final newId = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(builder: (context) => const PostPage()),
+    );
+    if (newId == null) return; // 投稿しなかったとき
+    try {
+      final mine = await ApiClient.fetchPost(newId);
+      if (!mounted) return;
+      setState(() => _pinned = [mine, ..._pinned]);
+    } catch (_) {
+      // 取れなくても、一覧の読み込みは続ける
+    }
+    _loadPosts();
+  }
 
 
   @override
   Widget build(BuildContext context) {
+    // 投稿した直後の自分の投稿を一番上に。一覧にも同じ投稿が来たときは、重ねない
+    final shown = [
+      ..._pinned,
+      ...serverPosts.where((p) => !_pinned.any((q) => q['id'] == p['id'])),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: const Text('さんさるトーク'),
@@ -147,7 +158,7 @@ Future<void> openProfilePage() async {
         //タブボタン
         Row(children: [Expanded(child: ElevatedButton(onPressed:(){
           if (selectedTab == 0) return; // すでにおすすめなら何もしない
-          setState(() => selectedTab = 0);
+          setState(() { selectedTab = 0; _pinned = []; });
           _loadPosts(); // おすすめの投稿を読み込み直す
         },
         style: ElevatedButton.styleFrom(
@@ -163,7 +174,7 @@ Future<void> openProfilePage() async {
         Expanded(child: ElevatedButton(
           onPressed: (){
             if (selectedTab == 1) return; // すでにフォロー中なら何もしない
-            setState(() => selectedTab = 1);
+            setState(() { selectedTab = 1; _pinned = []; });
             _loadPosts(); // ← 追加:フォロー中の投稿を読み込み直す
           },
           style: ElevatedButton.styleFrom(
@@ -187,12 +198,12 @@ Future<void> openProfilePage() async {
 
 
           // ★サーバーから取得した投稿
-          if (_loading)
+                    if (_loading && shown.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_error != null)
+          else if (_error != null && shown.isEmpty)
             Column(
               children: [
                 Text(_error!),
@@ -203,7 +214,7 @@ Future<void> openProfilePage() async {
                 ),
               ],
             )
-          else if (serverPosts.isEmpty)
+          else if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
               child: Center(
@@ -215,7 +226,8 @@ Future<void> openProfilePage() async {
               ),
             )
           else
-...serverPosts.map((post) {
+...shown.map((post) {
+
   final mediaList = (post['media'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
   final images = mediaList.where((m) => m['type'] == 'image').toList();
   final audios = mediaList.where((m) => m['type'] == 'audio').toList();
@@ -556,6 +568,7 @@ class _PostActionsState extends State<PostActions> {
 
   @override
   Widget build(BuildContext context) {
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -762,6 +775,7 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
 
   @override
   Widget build(BuildContext context) {
+  
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: IconButton(
