@@ -51,16 +51,16 @@ class Images {
   static const String historyImageBox = '${_dir}MrDOG.png';
 
   // 検索画像候補の画像(9個。数を変えたら中身も増減する)
-  static const List<String> candidates = [
-    '${_dir}food.jpg',
-    '${_dir}sports.jpg',
-    '${_dir}ryokou.jpg',
-    '${_dir}news.jpg',
-    '${_dir}game.jpg',
-    '${_dir}entame.jpg',
-    '${_dir}tpicJapan.jpg',
-    '${_dir}Yama.png',
-    '${_dir}PayPayDome.png',
+  static const List<Map<String, String>> candidates = [
+    {'path': '${_dir}food.jpg', 'keyword': '料理'},
+    {'path': '${_dir}sports.jpg', 'keyword': 'スポーツ'},
+    {'path': '${_dir}ryokou.jpg', 'keyword': '旅行'},
+    {'path': '${_dir}news.jpg', 'keyword': 'ニュース'},
+    {'path': '${_dir}game.jpg', 'keyword': 'ゲーム'},
+    {'path': '${_dir}entame.jpg', 'keyword': 'エンタメ'},
+    {'path': '${_dir}tpicJapan.jpg', 'keyword': 'トレンド'},
+    {'path': '${_dir}Yama.png', 'keyword': '山'},
+    {'path': '${_dir}PayPayDome.png', 'keyword': '野球'},
   ];
 }
 
@@ -371,15 +371,7 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  // ★あとで絶対削除 ここから
-  // ---------- 履歴画面(History.dart)へ移動 ----------
-  void _openHistory() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const HistoryPage()),
-    );
-  }
-  // ★あとで絶対削除 ここまで
+ 
 
   // ---------- 下部メニューを押したとき ----------
   void _onNavTap(int index) {
@@ -496,20 +488,7 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
 
-          // ★あとで絶対削除 ここから
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton(
-                  onPressed: _openHistory,
-                  child: const Text('履歴へ'),
-                ),
-              ),
-            ),
-          ),
-          // ★あとで絶対削除 ここまで
+         
 
           // 検索画像候補(画像)
           SliverPadding(
@@ -521,13 +500,25 @@ class _SearchPageState extends State<SearchPage> {
                 crossAxisSpacing: Sizes.candidateSpacing,
                 childAspectRatio: Sizes.candidateAspect,
               ),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) => ImageBox(
-                  path: Images.candidates[i],
-                  radius: Sizes.candidateRadius,
-                ),
-                childCount: Images.candidates.length,
-              ),
+             delegate: SliverChildBuilderDelegate(
+              (context, i) {
+                final item = Images.candidates[i];
+                final path = item['path']!;
+                final keyword = item['keyword']!;
+                return InkWell(
+                  onTap: () {
+                    _controller.text = keyword;
+                    _search();
+                  },
+                  borderRadius: BorderRadius.circular(Sizes.candidateRadius),
+                  child: ImageBox(
+                    path: path,
+                    radius: Sizes.candidateRadius,
+                  ),
+                );
+              },
+              childCount: Images.candidates.length,
+            ),
             ),
           ),
         ],
@@ -789,6 +780,8 @@ class ImageBox extends StatelessWidget {
     this.height,
     this.radius = 0,
   });
+
+ 
 
   @override
   Widget build(BuildContext context) {
