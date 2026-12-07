@@ -1,3 +1,4 @@
+import 'dart:async'; // ★追加: シークバー用(StreamSubscription)
 import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../media_config.dart';
@@ -71,6 +72,9 @@ Future<void> openProfilePage() async {
   }
 
     int _requestId = 0; // 最新の読み込みだけを使うための番号
+
+  // ★★★★★ 追加: 読み込みに失敗した(壊れた)画像のURLを覚えておく。壊れた画像は拡大させないため ★★★★★
+  final Set<String> _failedImageUrls = {};
 
   Future<void> _loadPosts() async {
     final myRequest = ++_requestId;
@@ -324,7 +328,58 @@ if (textHidden) ...[
                 // final imageUrl = '$baseUrl/api/media/$mediaId?token=${ApiClient.token}';
                 // ▲▲▲【ローカルDB版】ここまで ▲▲▲
                 // ------------------------------------------------------------
-                return ClipRRect(
+                // ★追加: タップで拡大表示(画像以外をタップ or 右上の×で閉じる)
+                return GestureDetector(
+                  // ★★★★★ 変更ここから: 壊れた画像のときは、タップしても拡大しない(null = 何も起きない) ★★★★★
+                  // ▼元のコード
+                  // onTap: () => showDialog(
+                  // ▼1回目の変更(うまく動かなかった: 画面を作る時点で判定していたため、後から壊れたと分かっても反映されない)
+                  // onTap: _failedImageUrls.contains(imageUrl) ? null : () => showDialog(
+                  // ▼新しいコード(タップした瞬間に判定する。壊れた画像なら何もしない)
+                  onTap: () => _failedImageUrls.contains(imageUrl) ? null : showDialog(
+                  // ★★★★★ 変更ここまで ★★★★★
+                    context: context,
+                    builder: (dialogContext) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      // 画像以外の場所をタップしたら閉じる
+                      onTap: () => Navigator.pop(dialogContext),
+                      child: Material(
+                        color: Colors.black87,
+                        child: Stack(
+                          children: [
+                            Center(
+                              child: GestureDetector(
+                                // 画像そのものをタップしても閉じない
+                                onTap: () {},
+                                child: InteractiveViewer( // ピンチで拡大もできる
+                                  minScale: 1.0,
+                                  maxScale: 5.0,
+                                  child: Image.network(imageUrl, fit: BoxFit.contain),
+                                ),
+                              ),
+                            ),
+                            // 右上の×ボタン
+                            SafeArea(
+                              child: Align(
+                                alignment: Alignment.topRight,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: IconButton(
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: Colors.black54,
+                                    ),
+                                    icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                                    onPressed: () => Navigator.pop(dialogContext),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.network(
                     imageUrl,
@@ -339,11 +394,23 @@ if (textHidden) ...[
                       );
                     },
                     errorBuilder: (context, error, stackTrace) {
+                      // ★★★★★ 変更ここから: サルの画像はやめて、元の壊れた画像アイコンに戻す。あわせて壊れた画像のURLを覚える ★★★★★
+                      _failedImageUrls.add(imageUrl);
+                      // ▼サルの画像(使わない)
+                      // return Image.asset(
+                      //   'assets/monkey_misenai.png',
+                      //   width: 100,
+                      //   height: 100,
+                      //   fit: BoxFit.contain,
+                      // );
+                      // ▼元のコード(壊れた画像アイコン)
                       return const SizedBox(
                         width: 100, height: 100,
                         child: Icon(Icons.broken_image, color: Colors.grey),
                       );
+                      // ★★★★★ 変更ここまで ★★★★★
                     },
+                  ),
                   ),
                 );
               }).toList(),
@@ -657,9 +724,10 @@ class _PostActionsState extends State<PostActions> {
 
               return ListTile(
                 dense: true,
-                leading: const CircleAvatar(
-                  radius: 16,
-                  child: Icon(Icons.person, size: 18),
+                // ★変更: コメントしたユーザーのアイコンを表示
+                leading: UserAvatar(
+                  userId: (comment['userId'] as int?) ?? 0,
+                  iconName: (comment['userIcon'] ?? comment['authorIcon'])?.toString(),
                 ),
                 title: Text(
                   userName,
@@ -683,7 +751,14 @@ class _PostActionsState extends State<PostActions> {
             }),
 
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              // ★追加: 自分のアイコン
+              UserAvatar(
+                userId: ApiClient.currentUser?['id'] as int? ?? 0,
+                iconName: ApiClient.currentUser?['icon']?.toString(),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: commentController,
@@ -733,15 +808,67 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
   bool _isPlaying = false;
   bool _isLoading = false;
 
+  // ★追加: YouTube風の再生バー用
+  bool _sourceSet = false; // 音声をセット済みか(一時停止→再開で位置を保つため)
+  bool _dragging = false; // バーをドラッグ中か
+  double _dragMs = 0; // ドラッグ中の位置
+  Duration _position = Duration.zero;
+  Duration _duration = Duration.zero;
+  StreamSubscription<Duration>? _posSub;
+  StreamSubscription<Duration>? _durSub;
+  StreamSubscription<void>? _completeSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _posSub = _audioPlayer.onPositionChanged.listen((p) {
+      // ドラッグ中はバーを勝手に動かさない
+      if (mounted && !_dragging) setState(() => _position = p);
+    });
+    _durSub = _audioPlayer.onDurationChanged.listen((d) {
+      if (mounted) setState(() => _duration = d);
+    });
+    _completeSub = _audioPlayer.onPlayerComplete.listen((_) {
+      if (mounted) {
+        setState(() {
+          _isPlaying = false;
+          _position = Duration.zero;
+          _sourceSet = false; // 最後まで再生したら、次は最初から
+        });
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _completeSub?.cancel();
     _audioPlayer.dispose();
     super.dispose();
   }
 
+  // ★追加: 時間を 00:00 の形にする
+  String _fmt(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  // ★追加: 何秒か進める・戻す(10秒)
+  Future<void> _seekBy(int seconds) async {
+    if (!_sourceSet) return;
+    var target = _position + Duration(seconds: seconds);
+    if (target < Duration.zero) target = Duration.zero;
+    if (_duration > Duration.zero && target > _duration) target = _duration;
+    await _audioPlayer.seek(target);
+    if (mounted) setState(() => _position = target);
+  }
+
+  // ★変更: 停止ではなく「一時停止」にして、位置を保つ
   Future<void> _togglePlay() async {
     if (_isPlaying) {
-      await _audioPlayer.stop();
+      await _audioPlayer.pause();
       setState(() => _isPlaying = false);
       return;
     }
@@ -751,17 +878,14 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
     });
 
     try {
-      await _audioPlayer.setSource(UrlSource(widget.audioUrl));
+      if (!_sourceSet) {
+        await _audioPlayer.setSource(UrlSource(widget.audioUrl));
+        _sourceSet = true;
+      }
       await _audioPlayer.resume();
       setState(() {
         _isPlaying = true;
         _isLoading = false;
-      });
-
-      _audioPlayer.onPlayerComplete.listen((_) {
-        if (mounted) {
-          setState(() => _isPlaying = false);
-        }
       });
     } catch (e) {
       setState(() => _isLoading = false);
@@ -775,28 +899,90 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
 
   @override
   Widget build(BuildContext context) {
-  
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: IconButton(
-        icon: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                _isPlaying ? Icons.pause_circle : Icons.play_circle,
-                color: Colors.blue,
-                size: 32,
+    final maxMs = _duration.inMilliseconds.toDouble();
+    final max = maxMs > 0 ? maxMs : 1.0;
+    final curMs = (_dragging ? _dragMs : _position.inMilliseconds.toDouble())
+        .clamp(0.0, max);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: IconButton(
+            icon: _isLoading
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    _isPlaying ? Icons.pause_circle : Icons.play_circle,
+                    color: Colors.blue,
+                    size: 32,
+                  ),
+            onPressed: _isLoading ? null : _togglePlay,
+          ),
+          title: Text(
+            widget.fileName,
+            overflow: TextOverflow.ellipsis,
+          ),
+          // ★追加: 10秒戻す・10秒進める
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: '10秒戻る',
+                icon: const Icon(Icons.replay_10),
+                onPressed: _sourceSet ? () => _seekBy(-10) : null,
               ),
-        onPressed: _isLoading ? null : _togglePlay,
-      ),
-      title: Text(
-        widget.fileName,
-        overflow: TextOverflow.ellipsis,
-      ),
-      dense: true,
+              IconButton(
+                tooltip: '10秒進む',
+                icon: const Icon(Icons.forward_10),
+                onPressed: _sourceSet ? () => _seekBy(10) : null,
+              ),
+            ],
+          ),
+          dense: true,
+        ),
+        // ★追加: 再生バー(タップ・ドラッグで好きな位置へ移動できる)
+        Row(
+          children: [
+            Text(_fmt(_dragging
+                ? Duration(milliseconds: _dragMs.toInt())
+                : _position),
+                style: const TextStyle(fontSize: 11)),
+            Expanded(
+              child: Slider(
+                value: curMs,
+                max: max,
+                onChangeStart: maxMs > 0
+                    ? (v) => setState(() {
+                          _dragging = true;
+                          _dragMs = v;
+                        })
+                    : null,
+                onChanged: maxMs > 0
+                    ? (v) => setState(() => _dragMs = v)
+                    : null,
+                onChangeEnd: maxMs > 0
+                    ? (v) async {
+                        await _audioPlayer
+                            .seek(Duration(milliseconds: v.toInt()));
+                        if (mounted) {
+                          setState(() {
+                            _position = Duration(milliseconds: v.toInt());
+                            _dragging = false;
+                          });
+                        }
+                      }
+                    : null,
+              ),
+            ),
+            Text(_fmt(_duration), style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      ],
     );
   }
 }
