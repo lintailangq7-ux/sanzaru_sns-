@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'Search.dart';
 import 'pages/home_page.dart';
 import 'profile_edit_page.dart';
+import 'api_client.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
