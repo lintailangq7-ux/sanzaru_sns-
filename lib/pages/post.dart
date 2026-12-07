@@ -183,11 +183,19 @@ bool isPlaying = false;
   // 画像追加
 Future<void> addImage() async {
   final images = await ImagePicker().pickMultiImage();
-
-  if (images.isNotEmpty) {
-    setState(() {
-      selectedImages.addAll(images);
-    });
+  if (images.isEmpty || !mounted) return;
+  final room = 4 - selectedImages.length;
+  if (room <= 0) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('画像は4枚までです')),
+    );
+    return;
+  }
+  setState(() => selectedImages.addAll(images.take(room)));
+  if (images.length > room) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('画像は4枚までなので、超えた分は追加しませんでした')),
+    );
   }
 }
 
@@ -198,18 +206,20 @@ void removeImage(int index) {
   });
 }
 
-// 音声追加
+// 音声追加(2つまで。WAV以外も、サーバーがffmpegで変換して検索できるようにする)
 Future<void> addAudio() async {
   final files = await FilePicker.pickFiles(
     type: FileType.audio,
-
   );
-
-  if (files.isNotEmpty) {
-    setState(() {
-      selectedAudios.addAll(files);
-    });
+  if (files.isEmpty || !mounted) return;
+  final room = 2 - selectedAudios.length;
+  if (room <= 0) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('音声は2つまでです')),
+    );
+    return;
   }
+  setState(() => selectedAudios.addAll(files.take(room)));
 }
 
 
@@ -278,32 +288,25 @@ onPressed: _isPosting ? null : () async {
   });
 
   try {
-    // 画像データを読み込み
-    Uint8List? imageBytes;
-    String? imageName;
-    if (selectedImages.isNotEmpty) {
-      imageBytes = await selectedImages.first.readAsBytes();
-      imageName = selectedImages.first.name;
+        // 画像・音声を全部読み込む
+    final images = <UploadFile>[];
+    for (final x in selectedImages) {
+      images.add(UploadFile(await x.readAsBytes(), x.name));
+    }
+    final audios = <UploadFile>[];
+    for (final a in selectedAudios) {
+      audios.add(UploadFile(await a.readAsBytes(), a.name));
     }
 
-    // 音声データを読み込み
-    Uint8List? audioBytes;
-    String? audioName;
-    if (selectedAudios.isNotEmpty) {
-      audioBytes = await selectedAudios.first.readAsBytes();
-      audioName = selectedAudios.first.name;
-    }
-
-    // サーバーに送信
+    // サーバーに送信(指紋はサーバーが計算して保存する)
     await ApiClient.createPost(
       body: postController.text.trim(),
       visibility: visibility,
-      imageBytes: imageBytes,
-      imageName: imageName,
-      audioBytes: audioBytes,
-      audioName: audioName,
+      images: images,
+      audios: audios,
     );
 
+    
     if (!mounted) return;
     Navigator.pop(context); // 成功したら戻る
     ScaffoldMessenger.of(context).showSnackBar(
@@ -342,28 +345,24 @@ onPressed: _isPosting ? null : () async {
           children: [
 
             // アカウント表示
-            const Row(
+            Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: Colors.blue,
+                 
                   child: Icon(
                     Icons.person,
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(width: 10),
-                Text(
-                  'ユーザー名',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                  const SizedBox(width: 10),
+                  Text(userName),
+
+                
               ],
             ),
 
-            const SizedBox(height: 20),
-
+          //ユーザー名と公開範囲の間の余白
+          const SizedBox(height: 20),
             // 公開範囲
             DropdownButton<String>(
               value: visibility,
@@ -439,12 +438,10 @@ onPressed: _isPosting ? null : () async {
 
             // 画像追加エリア
             const SizedBox(height: 15),
-
-            
-                  
            
 Container(
   width: double.infinity,
+  margin: const EdgeInsets.symmetric(horizontal: 5),
   padding: const EdgeInsets.all(12),
   decoration: BoxDecoration(
     border: Border.all(color: Colors.grey.shade400),
@@ -535,10 +532,11 @@ Container(
 
 
             // 音声追加エリア
-            
+             const SizedBox(height: 15),
 
 Container(
   width: double.infinity,
+  margin: const EdgeInsets.symmetric(horizontal: 5),
   padding: const EdgeInsets.all(12),
   decoration: BoxDecoration(
     border: Border.all(color: Colors.grey.shade400),
@@ -612,10 +610,11 @@ Container(
     ],
   ),
 ),
-],
+          ],
+        ),
  ),
-),
 );
+
 
 }
 
@@ -626,3 +625,4 @@ Container(
     super.dispose();
 } 
 }    
+final userName = ApiClient.currentUser?['displayName']?.toString()?? '不明';

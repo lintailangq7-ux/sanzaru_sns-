@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart'; // 画像を選ぶ
 import 'package:file_picker/file_picker.dart'; // 音声を選ぶ
 import 'post.dart';
 import 'search_result.dart';
 import 'pages/home_page.dart';
-import 'History.dart'; // ★あとで絶対削除(履歴画面への遷移用)
+import 'api_client.dart';
+import 'media_search_result_page.dart';
+import 'wav_recorder.dart';
+import 'History.dart'; // ★あとで絶対削除(履歴画面への遷移用)// ★あとで絶対削除(履歴画面への遷移用)
+import 'profile_page.dart';
+import 'search_history_api.dart'; // ★追加:サーバーの検索履歴
 
 void main() => runApp(const MyApp());
 
@@ -106,11 +112,13 @@ class HistoryItem {
   const HistoryItem(this.kind, this.sub, this.label);
 }
 
+// ▼▼▼【仮置きデータ】サーバーの検索履歴に置き換えたので、今は使っていない ▼▼▼
 const List<HistoryItem> historyItems = [
   HistoryItem(HistoryKind.text, '', 'イタリアンレストラン'),
   HistoryItem(HistoryKind.voice, '1:20', '音声'),
   HistoryItem(HistoryKind.image, '', '画像'),
 ];
+// ▲▲▲【仮置きデータ】ここまで ▲▲▲
 
 // 下部メニュー(ホーム画面と同じ並び。順番を変えたら _onNavTap の番号も合わせる)
 class NavIndex {
@@ -164,15 +172,63 @@ class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   bool _historyOpen = false;
+  final WavRecorder _recorder = WavRecorder();
+  bool _recording = false;
 
   XFile? _selectedImage; // 選んだ画像(画像検索用)
   PlatformFile? _selectedAudio; // 選んだ音声(音声検索用)
 
   bool get _hasText => _controller.text.isNotEmpty;
 
+  // ============================================================
+  // ★追加:サーバーに保存された検索履歴(予測変換に出す)
+  // ============================================================
+  List<HistoryItem> _history = [];
+
+  // 入力中の言葉を含む文字履歴だけ表示する(音声・画像の履歴は常に表示)
+  List<HistoryItem> get _visibleHistory {
+    final q = _controller.text.trim();
+    return _history
+        .where((h) => h.kind != HistoryKind.text || h.label.contains(q))
+        .toList();
+  }
+
+  // サーバーから履歴を読み込む(失敗しても、画面は止めない)
+  Future<void> _loadHistory() async {
+    try {
+      final rows = await SearchHistoryApi.fetch();
+      if (!mounted) return;
+      setState(() => _history = rows.map(_toHistoryItem).toList());
+    } catch (e) {
+      debugPrint('検索履歴の読み込みに失敗: $e');
+    }
+  }
+
+  // サーバーの1行 → 画面の HistoryItem
+  HistoryItem _toHistoryItem(Map<String, dynamic> r) {
+    final type = r['type'];
+    if (type == 'voice') {
+      final d = r['durationSec'];
+      return HistoryItem(HistoryKind.voice,
+          d is int ? SearchHistoryApi.formatDuration(d) : '', '音声');
+    }
+    if (type == 'image') {
+      return const HistoryItem(HistoryKind.image, '', '画像');
+    }
+    return HistoryItem(HistoryKind.text, '', r['keyword']?.toString() ?? '');
+  }
+
+  // 履歴を保存して、一覧を読み直す(失敗しても、検索は止めない)
+  void _saveHistory(Future<bool> save) {
+    save.then((_) {
+      if (mounted) _loadHistory();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadHistory(); // ★追加:画面を開いたとき、履歴を読み込む
     // 入力したら▼と履歴を出す／空に戻したら隠す(見かけだけの動き)
     _controller.addListener(() {
       setState(() => _historyOpen = _hasText);
@@ -181,6 +237,7 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   void dispose() {
+    _recorder.dispose();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -190,6 +247,7 @@ class _SearchPageState extends State<SearchPage> {
   void _search() {
     final keyword = _controller.text.trim();
     if (keyword.isEmpty) return;
+    _saveHistory(SearchHistoryApi.saveText(keyword)); // ★追加:検索履歴に保存
     _focusNode.unfocus();
     setState(() => _historyOpen = false);
     Navigator.push(
@@ -209,29 +267,95 @@ class _SearchPageState extends State<SearchPage> {
     _searchByImage();
   }
 
-  // ---------- 音声検索：音声ファイルを選ぶ(post.dart の addAudio と同じ方法) ----------
+    // ---------- 音声検索(Chrome用):WAVファイルを選ぶ ----------
   Future<void> _pickAudio() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.audio,
+        final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['wav', 'mp3', 'm4a', 'aac', 'ogg'],
     );
     if (files.isEmpty) return; // キャンセルしたときは何もしない
     setState(() => _selectedAudio = files.first);
-    _showMessage('音声を選びました: ${files.first.name}');
-    _searchByVoice();
+    await _searchByVoice();
   }
 
-  // ---------- 画像検索の実行(これから実装) ----------
-  void _searchByImage() {
-    // ★ ここで _selectedImage をサーバーに送って検索する
-    //   (読み込みは post.dart と同じ: await _selectedImage!.readAsBytes())
+  
+   // ---------- 画像検索: ----------
+  Future<void> _searchByImage() async {
+    final image = _selectedImage;
+    if (image == null) return;
+    final bytes = await image.readAsBytes();
+    if (!mounted) return;
+    _saveHistory(SearchHistoryApi.saveImage()); // ★追加:検索履歴に保存
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SearchResultPage(image: UploadFile(bytes, image.name)),
+      ),
+    );
+  }
+  // ---------- 音声検索の実行 ----------
+   Future<void> _searchByVoice() async {
+    final audio = _selectedAudio;
+    if (audio == null) return;
+    final bytes = await audio.readAsBytes();
+    if (!mounted) return;
+    _saveHistory(SearchHistoryApi.saveVoice()); // ★追加:検索履歴に保存
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SearchResultPage(audio: UploadFile(bytes, audio.name)),
+      ),
+    );
   }
 
-  // ---------- 音声検索の実行(これから実装) ----------
-  void _searchByVoice() {
-    // ★ ここで _selectedAudio をサーバーに送って検索する
-    //   (読み込みは post.dart と同じ: await _selectedAudio!.readAsBytes())
+  // ---------- 音声検索ボタン:Chromeはファイルを選ぶ / アプリはマイクで録音 ----------
+  void _onVoiceTap() {
+    if (kIsWeb) {
+      _pickAudio();
+    } else {
+      _recordAndSearch();
+    }
   }
 
+  // ---------- マイクで録音して音声検索(押すたびに 開始 / 停止) ----------
+  Future<void> _recordAndSearch() async {
+    try {
+      if (!_recording) {
+        final ok = await _recorder.start();
+        if (!ok) {
+          _showMessage('マイクが使えません。許可してください');
+          return;
+        }
+        setState(() => _recording = true);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+            content: Text('録音中...もう一度マイクのボタンを押すと検索します'),
+            duration: Duration(minutes: 2),
+          ));
+        return;
+      }
+
+      setState(() => _recording = false);
+      final wav = await _recorder.stop();
+      if (wav == null) {
+        _showMessage('録音が短すぎます。1秒以上録音してください');
+        return;
+      }
+      if (!mounted) return;
+      _saveHistory(SearchHistoryApi.saveVoice()); // ★追加:検索履歴に保存
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => SearchResultPage(audio: wav)),
+      );
+    } catch (e) {
+      debugPrint('音声検索エラー: $e');
+      if (mounted) setState(() => _recording = false);
+      _showMessage('エラー: $e');
+    }
+  }
   // ---------- 画面の下にメッセージを出す(見た目は変えない) ----------
   void _showMessage(String text) {
     ScaffoldMessenger.of(context)
@@ -273,7 +397,10 @@ class _SearchPageState extends State<SearchPage> {
             context, MaterialPageRoute(builder: (_) => const HomePage()));
         break;
       case NavIndex.myPage:
-      //マイページの遷移処理
+       Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(builder: (_) => const ProfilePage()),
+  );
         break;
     }
   }
@@ -299,12 +426,22 @@ class _SearchPageState extends State<SearchPage> {
                 child: _buildMain(),
               ),
               // 履歴リスト(検索バーの下に重ねる)
+              // ★変更:仮置きの固定データ → サーバーの検索履歴
               if (_historyOpen && _hasText)
-                const Positioned(
+                Positioned(
                   top: Sizes.historyTop,
                   left: Sizes.historyLeft,
                   right: Sizes.historyRight,
-                  child: _HistoryList(items: historyItems),
+                  child: _HistoryList(
+                    items: _visibleHistory,
+                    // ★追加:文字の履歴をタップ → その言葉で検索する
+                    onTextTap: (word) {
+                      _controller.text = word;
+                      _search();
+                    },
+                  ),
+                  // ▼【元のコード】
+                  // child: _HistoryList(items: historyItems),
                 ),
             ],
           ),
@@ -344,7 +481,7 @@ class _SearchPageState extends State<SearchPage> {
               padding: const EdgeInsets.only(top: 4),
               child: _ModeRow(
                 onImageTap: _pickImage, // 画像検索ボタン → 画像を選ぶ
-                onVoiceTap: _pickAudio, // 音声検索ボタン → 音声を選ぶ
+                onVoiceTap: _onVoiceTap, // 音声検索ボタン → Chromeはファイル、アプリはマイク
               ),
             ),
           ),
@@ -477,10 +614,11 @@ class _SearchPageState extends State<SearchPage> {
 // 画面の部品
 // ============================================================
 
-/// 入力中の履歴リスト(見かけだけ：選んでも何も起きない)
+/// 入力中の履歴リスト(予測変換)。文字の履歴は、タップするとその言葉で検索する
 class _HistoryList extends StatelessWidget {
   final List<HistoryItem> items;
-  const _HistoryList({required this.items});
+  final void Function(String word)? onTextTap; // ★追加:文字の履歴をタップしたとき
+  const _HistoryList({required this.items, this.onTextTap});
 
   @override
   Widget build(BuildContext context) {
@@ -488,7 +626,16 @@ class _HistoryList extends StatelessWidget {
       color: Palette.bg,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [for (final item in items) _HistoryRow(item: item)],
+        children: [
+          for (final item in items)
+            _HistoryRow(
+              item: item,
+              // ★追加:文字の履歴だけ、タップできる(音声・画像は、見るだけ)
+              onTap: item.kind == HistoryKind.text && onTextTap != null
+                  ? () => onTextTap!(item.label)
+                  : null,
+            ),
+        ],
       ),
     );
   }
@@ -497,7 +644,8 @@ class _HistoryList extends StatelessWidget {
 /// 履歴の1行
 class _HistoryRow extends StatelessWidget {
   final HistoryItem item;
-  const _HistoryRow({required this.item});
+  final VoidCallback? onTap; // ★追加
+  const _HistoryRow({required this.item, this.onTap});
 
   // 行の左側のアイコン部分
   Widget _leading() {
@@ -523,20 +671,24 @@ class _HistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: Sizes.historyRowHeight,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Palette.line)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(width: 44, child: _leading()),
-          const SizedBox(width: 10),
-          Text(
-            item.label,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-        ],
+    // ★変更:タップできるように、InkWell で包む(見た目は同じ)
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        height: Sizes.historyRowHeight,
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Palette.line)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(width: 44, child: _leading()),
+            const SizedBox(width: 10),
+            Text(
+              item.label,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ],
+        ),
       ),
     );
   }

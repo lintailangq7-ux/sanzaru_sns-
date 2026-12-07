@@ -389,6 +389,8 @@ class _CommentPageState extends State<CommentPage> {
                   ),
                 ),
                 // コメント入力欄(固定)
+                //aikon
+                
                 _InputRow(controller: _controller, onSend: _send),
               ],
             ),
