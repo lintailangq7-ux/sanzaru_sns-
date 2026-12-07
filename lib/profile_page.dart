@@ -83,97 +83,15 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   // プロフィール編集
-  void editProfile() {
-    final controller = TextEditingController(text: accountName);
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, dialogSetState) => AlertDialog(
-          title: const Text('プロフィール編集'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GestureDetector(
-                onTap: () async {
-                  await changeProfileImage();
-                  dialogSetState(() {});
-                },
-                child: Column(
-                  children: [
-                    avatar(70),
-                    const SizedBox(height: 8),
-                    const Text('画像を変更'),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: controller,
-                decoration: const InputDecoration(
-                  labelText: 'アカウント名',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('キャンセル'),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() => accountName = controller.text);
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('保存'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // 投稿編集
-  void editPost() {
-    final controller = TextEditingController(text: postText);
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('投稿編集'),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('キャンセル'),
-          ),
-          TextButton(
-            onPressed: () {
-              setState(() => postText = controller.text);
-              Navigator.pop(dialogContext);
-            },
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 投稿削除
-  void deletePost() {
-    setState(() {
-      postText = '';
-      postImage = null;
-    });
-  }
+ // プロフィール編集画面へ遷移
+void editProfile() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const ProfileEditPage(),
+    ),
+  );
+}
 
   // 投稿画像
   Widget postImageWidget() {
@@ -198,7 +116,46 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+// 投稿削除
+void deletePost() {
+  setState(() {
+    postText = '';
+    postImage = null;
+  });
+}
+// 投稿編集
+void editPost() {
+  final controller = TextEditingController(text: postText);
 
+  showDialog(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('投稿編集'),
+      content: TextField(
+        controller: controller,
+        maxLines: 5,
+        decoration: const InputDecoration(
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('キャンセル'),
+        ),
+        TextButton(
+          onPressed: () {
+            setState(() {
+              postText = controller.text;
+            });
+            Navigator.pop(dialogContext);
+          },
+          child: const Text('保存'),
+        ),
+      ],
+    ),
+  );
+}
   // 投稿欄
   Widget postWidget() {
     if (postText.isEmpty) return const SizedBox.shrink();

@@ -208,26 +208,39 @@ Widget bottomIcon(IconData icon, double size, String name) {
   
    
 
+  
+ 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-    
+      backgroundColor: Colors.white,
 
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // プロフィール編集部分
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
+                    // 戻るボタン
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          size: 30,
+                          color: Colors.black,
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ),
+
                     _buildHeader(),
-
                     _buildNameField(),
-
                     _buildBioField(),
-
                     _buildBirthdayField(),
                   ],
                 ),
@@ -237,54 +250,72 @@ Widget bottomIcon(IconData icon, double size, String name) {
         ),
       ),
 
-      // 下部メニュー（遷移）
-bottomNavigationBar: BottomNavigationBar(
-  
-  type: BottomNavigationBarType.fixed,
+      // 保存ボタン・下部メニュー
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: SizedBox(
+              width: 200,
+              height: 45,
+              child: ElevatedButton(
+                onPressed: _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4CA632),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: const Text(
+                  '保存する',
+                  style: TextStyle(fontSize: 15),
+                ),
+              ),
+            ),
+          ),
 
-  // マイページを選択状態にする
-  currentIndex: 2,
-
-  onTap: (index) {
-    if (index == 0) {
-      // 検索画面
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const SearchPage(),
-        ),
-      );
-
-    } else if (index == 1) {
-      // ホーム画面
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomePage(),
-        ),
-      );
-
-    } else if (index == 2) {
-      // マイページ
-      Navigator.pop(context);
-    }
-  },
-
-  items: const [
-    BottomNavigationBarItem(
-      icon: Icon(Icons.search),
-      label: '検索',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.home),
-      label: 'ホーム',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.person),
-      label: 'マイページ',
-    ),
-  ],
-),
+          BottomNavigationBar(
+            backgroundColor: Colors.white,
+            type: BottomNavigationBarType.fixed,
+            currentIndex: 2,
+            selectedItemColor: const Color(0xFF4CA632),
+            unselectedItemColor: Colors.grey,
+            onTap: (index) {
+              if (index == 0) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SearchPage(),
+                  ),
+                );
+              } else if (index == 1) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HomePage(),
+                  ),
+                );
+              } else if (index == 2) {
+                Navigator.pop(context);
+              }
+            },
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.search),
+                label: '検索',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home),
+                label: 'ホーム',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.person),
+                label: 'マイページ',
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -323,41 +354,9 @@ bottomNavigationBar: BottomNavigationBar(
             ),
           ),
 
-          // 戻るボタン
-          Positioned(
-            top: 10,
-            left: 10,
-            child: IconButton(
-              icon: const Icon(
-                Icons.arrow_back,
-                size: 30,
-                color: Colors.black,
-              ),
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-          ),
+     
 
-          // 保存ボタン
-          Positioned(
-            top: 10,
-            right: 10,
-            child: TextButton(
-              onPressed: _saveProfile,
-              style: TextButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                )
-              ),
-              child: const Text('保存',
-              style: TextStyle(fontSize: 15,),),
-            ),
-          ),
-
+       
           // 背景画像変更（画像選択）
           Positioned(
             top: 65,
@@ -592,4 +591,4 @@ bottomNavigationBar: BottomNavigationBar(
     
   }
 
-}
+  }
