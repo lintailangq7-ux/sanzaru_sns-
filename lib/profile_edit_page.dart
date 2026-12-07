@@ -5,10 +5,9 @@ import 'Search.Dart';
 import 'pages/home_page.dart';
 import 'profile_page.dart';
 import 'api_client.dart';
-import 'package:srusns_frontend/api_client.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-
+import 'user_avatar.dart';
 
 void main(){
   runApp(const MaterialApp(debugShowCheckedModeBanner: false,
@@ -83,18 +82,23 @@ Widget bottomIcon(IconData icon, double size, String name) {
 }
   @override
   void initState() {
+    debugPrint('ログイン情報：${ApiClient.currentUser}');
     super.initState();
 
-    _nameController = TextEditingController(
-      text: widget.initialName,
-    );
+   // ログイン中のユーザー情報を取得
+  final user = ApiClient.currentUser;
 
-    _bioController = TextEditingController(
-      text: widget.initialBio,
-    );
-
-    _birthday = widget.initialBirthday;
-  }
+   //名前
+   _nameController = TextEditingController(
+    text: user?['displayName']?.toString() ?? '',
+  ); 
+   //自己紹介
+  _bioController = TextEditingController(
+    text: user?['bio']?.toString() ?? widget.initialBio,
+  );
+  //誕生日
+  _birthday = widget.initialBirthday;
+}
 
   @override
   void dispose() {
@@ -187,6 +191,10 @@ Widget bottomIcon(IconData icon, double size, String name) {
         backgroundBytes: _backgroundImage,
         backgroundName: _backgroundImage != null ? 'bg.jpg' : null,
       );
+      // ログイン中のユーザー情報も更新
+if (ApiClient.currentUser != null) {
+  ApiClient.currentUser!['displayName'] = name;
+}
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -321,6 +329,14 @@ Widget bottomIcon(IconData icon, double size, String name) {
 
   // 上部背景・戻る・保存
   Widget _buildHeader() {
+    final user = ApiClient.currentUser;
+    final backgroundPath = user?['backgroundPath']?.toString();
+    final iconPath = user?['iconPath']?.toString();
+    debugPrint('現在のアイコンパス：$iconPath');
+    debugPrint('現在のユーザー情報：$user');
+    debugPrint('アイコンURL: $baseUrl/media/icons/$iconPath');
+    debugPrint('背景画像URL: $baseUrl/media/$backgroundPath');
+
     return SizedBox(
       height: 230,
       child: Stack(
@@ -342,10 +358,30 @@ Widget bottomIcon(IconData icon, double size, String name) {
               ),
 
               child: _backgroundImage != null
+              //新しく選択した背景画像
                   ? Image.memory(
                       _backgroundImage!,
+                      width: double.infinity,
+                      height: double.infinity,
                       fit: BoxFit.cover,
                     )
+
+                    //保存済みの背景画像
+                    :(backgroundPath != null && backgroundPath.isNotEmpty)
+                  ? Image.network('$baseUrl/media/$backgroundPath',
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context,error,StackTrace){
+              debugPrint('背景画像読み込み失敗：$error');
+              debugPrint('背景画像URL：$baseUrl/media/$backgroundPath');
+
+              return const Icon(
+                Icons.camera_alt,
+                size: 75,
+                color: Color(0xFF81C784),
+              );
+                  },)
                   : const Icon(
                       Icons.camera_alt,
                       size: 75,
@@ -387,17 +423,41 @@ Widget bottomIcon(IconData icon, double size, String name) {
                 ),
 
                 child: ClipOval(
-                  child: _iconImage != null
-                      ? Image.memory(
-                          _iconImage!,
-                          fit: BoxFit.cover,
-                        )
-                      : const Icon(
-                          Icons.person,
-                          size: 45,
-                          color: const Color(0xFF81C784),//人物アイコン
-                        ),
-                ),
+  child: _iconImage != null
+      // 新しく選択した画像を優先
+      ? Image.memory(
+          _iconImage!,
+          width: 80,
+          height: 80,
+          fit: BoxFit.cover,
+        )
+
+      // 保存済みのアイコン画像
+      : (iconPath != null && iconPath.isNotEmpty)
+          ? Image.network(
+              '$baseUrl/media/icons/$iconPath',
+              width: 80,
+              height: 80,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                debugPrint('アイコン読み込み失敗：$error');
+                debugPrint('画像URL：$baseUrl/media/icons/$iconPath');
+
+                return const Icon(
+                  Icons.person,
+                  size: 45,
+                  color: Color(0xFF81C784),
+                );
+              },
+            )
+
+          // アイコン未設定の場合
+          : const Icon(
+              Icons.person,
+              size: 45,
+              color: Color(0xFF81C784),
+            ),
+),
               ),
             ),
           ),

@@ -303,22 +303,33 @@ Future<void> toggleAudio(int index) async {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
-            // アカウント表示
-            Row(
-              children: [
-                CircleAvatar(
-                 
-                  child: Icon(
-                    Icons.person,
-                    color: Colors.white,
-                  ),
-                ),
-                  const SizedBox(width: 10),
-                  Text(userName),
-
-                
-              ],
-            ),
+           // アカウント表示
+Row(
+  children: [
+    CircleAvatar(
+      radius: 22,
+      backgroundColor: Colors.grey.shade300,
+      backgroundImage:
+          ApiClient.currentUser?['iconPath'] != null &&
+                  ApiClient.currentUser!['iconPath'].toString().isNotEmpty
+              ? NetworkImage(
+                  '$baseUrl/media/icons/${ApiClient.currentUser!['iconPath']}',
+                )
+              : null,
+      child:
+          ApiClient.currentUser?['iconPath'] == null ||
+                  ApiClient.currentUser!['iconPath'].toString().isEmpty
+              ? const Icon(
+                  Icons.person,
+                  color: Colors.white,
+                  size: 26,
+                )
+              : null,
+    ),
+    const SizedBox(width: 10),
+    Text(userName),
+  ],
+),
 
           //ユーザー名と公開範囲の間の余白
           const SizedBox(height: 20),
