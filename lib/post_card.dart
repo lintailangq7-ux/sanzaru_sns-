@@ -5,13 +5,50 @@ import 'media_config.dart';
 import 'user_avatar.dart';
 import 'user_profile_page.dart';
 import 'pages/home_page.dart' show PostActions;
+// ★★★★★ 追加ここから: ＃タップで検索結果画面(SearchResultPage)へ移動するため ★★★★★
+import 'search_result.dart';
+// ★★★★★ 追加ここまで ★★★★★
 
 /// 投稿1件のカード(ホーム画面と同じ見た目)。検索結果などで使う
 class PostCard extends StatelessWidget {
   final Map<String, dynamic> post;
   const PostCard({super.key, required this.post});
 
-
+  // ★★★★★ 追加ここから: 投稿文の＃から改行までを青字にして、タップで検索結果画面へ移動する ★★★★★
+  Widget buildPostText(BuildContext context, String content) {
+    final spans = <InlineSpan>[];
+    final regex = RegExp(r'[#＃][^\r\n]*'); // ＃(全角・半角)から改行の手前まで
+    int last = 0;
+    for (final m in regex.allMatches(content)) {
+      if (m.start > last) {
+        spans.add(TextSpan(text: content.substring(last, m.start)));
+      }
+      final tag = m.group(0)!;
+      final word = tag.substring(1).trim(); // ＃を除いた言葉
+      spans.add(WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: GestureDetector(
+          onTap: () {
+            if (word.isEmpty) return; // 「＃」だけのときは検索しない
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => SearchResultPage(keyword: word),
+              ),
+            );
+          },
+          child: Text(tag, style: const TextStyle(color: Colors.blue)),
+        ),
+      ));
+      last = m.end;
+    }
+    if (last < content.length) {
+      spans.add(TextSpan(text: content.substring(last)));
+    }
+    return Text.rich(TextSpan(children: spans));
+  }
+  // ★★★★★ 追加ここまで ★★★★★
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +108,12 @@ class PostCard extends StatelessWidget {
               ),
             ] else if (content.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text(content),
+              // ★★★★★ 変更ここから: ＃を青字にしてタップで検索できる表示にする ★★★★★
+              // ▼元のコード
+              // Text(content),
+              // ▼新しいコード
+              buildPostText(context, content),
+              // ★★★★★ 変更ここまで ★★★★★
             ],
 
             // 画像
