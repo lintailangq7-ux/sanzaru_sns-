@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'pages/home_page.dart';
+import 'Search.Dart';
 
 /// 検索結果画面の下部バー(検索 / ホーム / マイページ)
 class ResultBottomBar extends StatelessWidget {
@@ -13,7 +14,11 @@ class ResultBottomBar extends StatelessWidget {
       onTap: (index) {
         switch (index) {
           case 0: // 検索:検索画面に戻る
-            Navigator.pop(context);
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const SearchPage()),
+              (route) => false,
+            );
             break;
           case 1: // ホーム
             Navigator.pushAndRemoveUntil(

@@ -42,11 +42,13 @@ Future<List<Map<String, dynamic>>> searchPosts(String keyword) async {
 
 /// 検索結果画面:テキスト・画像・音声のどれでも検索できて、検索し直せる
 class SearchResultPage extends StatefulWidget {
+  final bool showBottomBar; // MainShell の中では false
   final String keyword; // テキスト検索のキーワード
   final UploadFile? image; // 画像検索に使う画像
   final UploadFile? audio; // 音声検索に使う音声
   const SearchResultPage({
     super.key,
+    this.showBottomBar = true,
     this.keyword = '',
     this.image,
     this.audio,
@@ -280,7 +282,7 @@ class _SearchResultPageState extends State<SearchResultPage> {
           ),
         ],
       ),
-      bottomNavigationBar: const ResultBottomBar(),
+      bottomNavigationBar: !widget.showBottomBar ? null :const ResultBottomBar(),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snap) {
