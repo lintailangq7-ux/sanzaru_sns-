@@ -11,9 +11,7 @@ import '../user_profile_page.dart';
 import '../Search.Dart' as search;
 import '../profile_page.dart';
 import '../user_avatar.dart';
-// ★★★★★ 追加ここから: ＃タップで検索結果画面(SearchResultPage)へ移動するため ★★★★★
 import '../search_result.dart';
-// ★★★★★ 追加ここまで ★★★★★
 
 
 
@@ -207,10 +205,21 @@ Future<void> openProfilePage() async {
             final text = (p['content'] ?? p['text'])?.toString() ?? '';
             return text.contains(_searchWord!);
           }).toList();
-    // ★★★★★ 変更ここまで ★★★★★
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('さんさるトーク'),
+        // ★★★★★ 変更ここから: 文字「さんさるトーク」を画像にする(高さは元の文字と同じくらいの24) ★★★★★
+        // ▼元のコード
+        // title: const Text('さんさるトーク'),
+        // ▼新しいコード(画像: assets/images/sansaru_talk.png)
+        title: Image.asset(
+          'assets/images/transparent_sansalutalk_text_logo.png',
+          height: 100,
+          fit: BoxFit.contain,
+          // 画像が読めないときは、元の文字を出す
+          errorBuilder: (context, error, stack) => const Text('さんさるトーク'),
+        ),
+        // ★★★★★ 変更ここまで ★★★★★
       ),
       
       // 投稿作成ボタン（ホーム画面のみ表示）
