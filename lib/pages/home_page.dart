@@ -1,5 +1,8 @@
 import 'dart:async'; // ★追加: シークバー用(StreamSubscription)
 import 'package:flutter/material.dart';
+// ★★★★★ 追加ここから: ＃タップ(TapGestureRecognizer)用 ★★★★★
+import 'package:flutter/gestures.dart';
+// ★★★★★ 追加ここまで ★★★★★
 import '../api_client.dart';
 import '../media_config.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -8,6 +11,9 @@ import '../user_profile_page.dart';
 import '../Search.Dart' as search;
 import '../profile_page.dart';
 import '../user_avatar.dart';
+// ★★★★★ 追加ここから: ＃タップで検索結果画面(SearchResultPage)へ移動するため ★★★★★
+import '../search_result.dart';
+// ★★★★★ 追加ここまで ★★★★★
 
 
 
@@ -26,9 +32,19 @@ class _HomePageState extends State<HomePage> {
   //投稿一覧のスクロール管理
   final ScrollController _scrollController = ScrollController();
 
+  // ★★★★★ 追加ここから: ＃(ハッシュタグ)検索用 ★★★★★
+  String? _searchWord; // 検索中の言葉(null = 検索していない)
+  final List<TapGestureRecognizer> _tagRecognizers = []; // ＃のタップ検出(後で片づける用)
+  // ★★★★★ 追加ここまで ★★★★★
+
   @override
   void dispose(){
     _scrollController.dispose();
+    // ★★★★★ 追加ここから ★★★★★
+    for (final r in _tagRecognizers) {
+      r.dispose();
+    }
+    // ★★★★★ 追加ここまで ★★★★★
     super.dispose();
   }
   //検索画面へ遷移
@@ -122,14 +138,76 @@ Future<void> openProfilePage() async {
     _loadPosts();
   }
 
+  // ★★★★★ 追加ここから: 投稿文の＃から改行までを青字にして、タップで検索結果画面へ移動する ★★★★★
+  Widget buildPostText(String content) {
+    final spans = <InlineSpan>[];
+    final regex = RegExp(r'[#＃][^\r\n]*'); // ＃(全角・半角)から改行の手前まで
+    int last = 0;
+    for (final m in regex.allMatches(content)) {
+      if (m.start > last) {
+        spans.add(TextSpan(text: content.substring(last, m.start)));
+      }
+      final tag = m.group(0)!;
+      final word = tag.substring(1).trim(); // ＃を除いた言葉
+      final recognizer = TapGestureRecognizer()
+        ..onTap = () {
+          if (word.isEmpty) return; // 「＃」だけのときは検索しない
+          // ★★★★★ 変更ここから: ホーム画面内の絞り込みをやめて、検索結果画面へ移動する ★★★★★
+          // ▼元のコード
+          // setState(() => _searchWord = word);
+          // ▼新しいコード(Search.dartの_search()と同じ移動のしかた)
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => SearchResultPage(keyword: word),
+            ),
+          );
+          // ★★★★★ 変更ここまで ★★★★★
+        };
+      _tagRecognizers.add(recognizer);
+      spans.add(TextSpan(
+        text: tag,
+        style: const TextStyle(color: Colors.blue),
+        recognizer: recognizer,
+      ));
+      last = m.end;
+    }
+    if (last < content.length) {
+      spans.add(TextSpan(text: content.substring(last)));
+    }
+    return Text.rich(TextSpan(children: spans));
+  }
+  // ★★★★★ 追加ここまで ★★★★★
+
 
   @override
   Widget build(BuildContext context) {
+    // ★★★★★ 追加ここから: 前回作った＃のタップ検出を片づける(作り直すため) ★★★★★
+    for (final r in _tagRecognizers) {
+      r.dispose();
+    }
+    _tagRecognizers.clear();
+    // ★★★★★ 追加ここまで ★★★★★
+
     // 投稿した直後の自分の投稿を一番上に。一覧にも同じ投稿が来たときは、重ねない
-    final shown = [
+    // ★★★★★ 変更ここから: ＃検索で絞り込めるようにする ★★★★★
+    // ▼元のコード
+    // final shown = [
+    //   ..._pinned,
+    //   ...serverPosts.where((p) => !_pinned.any((q) => q['id'] == p['id'])),
+    // ];
+    // ▼新しいコード
+    final allShown = [
       ..._pinned,
       ...serverPosts.where((p) => !_pinned.any((q) => q['id'] == p['id'])),
     ];
+    final shown = _searchWord == null
+        ? allShown
+        : allShown.where((p) {
+            final text = (p['content'] ?? p['text'])?.toString() ?? '';
+            return text.contains(_searchWord!);
+          }).toList();
+    // ★★★★★ 変更ここまで ★★★★★
     return Scaffold(
       appBar: AppBar(
         title: const Text('さんさるトーク'),
@@ -200,6 +278,26 @@ Future<void> openProfilePage() async {
 
           const SizedBox(height: 16),
 
+          // ★★★★★ 追加ここから: ＃検索中の表示と解除ボタン ★★★★★
+          if (_searchWord != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '「$_searchWord」で検索中',
+                      style: const TextStyle(color: Colors.blue),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _searchWord = null),
+                    child: const Text('検索を解除'),
+                  ),
+                ],
+              ),
+            ),
+          // ★★★★★ 追加ここまで ★★★★★
 
           // ★サーバーから取得した投稿
                     if (_loading && shown.isEmpty)
@@ -292,7 +390,12 @@ if (textHidden) ...[
   ),
 ] else if (content.isNotEmpty) ...[
   const SizedBox(height: 10),
-  Text(content),
+  // ★★★★★ 変更ここから: ＃を青字にしてタップで検索できる表示にする ★★★★★
+  // ▼元のコード
+  // Text(content),
+  // ▼新しいコード
+  buildPostText(content),
+  // ★★★★★ 変更ここまで ★★★★★
 ],
 
 
