@@ -403,6 +403,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor:Colors.white,
       body: SafeArea(
         child: GestureDetector(
           // 検索欄の外をタップしたら履歴を閉じる
@@ -442,10 +443,16 @@ class _SearchPageState extends State<SearchPage> {
         ),
       ),
 
-      // 下部メニュー
-      bottomNavigationBar: !widget.showBottomBar ? null : BottomNavigationBar(
+      
+// 下部メニュー
+   bottomNavigationBar: !widget.showBottomBar
+    ? null
+    : BottomNavigationBar(
+        backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
         currentIndex: NavIndex.current,
+        selectedItemColor: Colors.blue,
+        unselectedItemColor: Colors.grey,
         onTap: _onNavTap,
         items: bottomNavItems,
       ),
