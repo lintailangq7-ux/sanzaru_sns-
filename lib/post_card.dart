@@ -66,6 +66,8 @@ class PostCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      color: const Color(0xFFF6FAFF),
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
