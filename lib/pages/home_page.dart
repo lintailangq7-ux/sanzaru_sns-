@@ -8,14 +8,14 @@ import '../user_profile_page.dart';
 import '../Search.Dart' as search;
 import '../profile_page.dart';
 import '../user_avatar.dart';
-
+import '../main_shell.dart';
 
 
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-  
-
+ 
+  final bool showBottomBar;
+  const HomePage({super.key, this.showBottomBar = true});
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -28,6 +28,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose(){
+    MainShell.tabIndex.removeListener(_onTabChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -69,7 +70,14 @@ Future<void> openProfilePage() async {
   void initState() {
     super.initState();
     _loadPosts();
+    MainShell.tabIndex.addListener(_onTabChanged);
   }
+
+  void _onTabChanged(){
+    if(!widget.showBottomBar && MainShell.tabIndex.value ==1) _loadPosts();
+  }
+
+
 
     int _requestId = 0; // 最新の読み込みだけを使うための番号
 
@@ -476,7 +484,7 @@ if (textHidden) ...[
       
 
       // 下部メニュー
-      bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: !widget.showBottomBar ? null : BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         //現在選択しているメニュー
         currentIndex: selectedIndex,
@@ -756,7 +764,7 @@ class _PostActionsState extends State<PostActions> {
               // ★追加: 自分のアイコン
               UserAvatar(
                 userId: ApiClient.currentUser?['id'] as int? ?? 0,
-                iconName: ApiClient.currentUser?['icon']?.toString(),
+                iconName: ApiClient.currentUser?['iconPath']?.toString(),
               ),
               const SizedBox(width: 8),
               Expanded(
