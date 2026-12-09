@@ -1,10 +1,7 @@
+
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'Search.dart';
-import 'pages/home_page.dart';
-import 'profile_edit_page.dart';
-import 'api_client.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -28,13 +25,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // 画像選択
   Future<Uint8List?> pickImage() async {
-    final image = await picker.pickImage(source: ImageSource.gallery);
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+    );
     return image == null ? null : await image.readAsBytes();
   }
 
   // プロフィール画像変更
   Future<void> changeProfileImage() async {
     final bytes = await pickImage();
+
     if (bytes != null && mounted) {
       setState(() => profileImage = bytes);
     }
@@ -43,6 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
   // 投稿画像変更
   Future<void> changePostImage() async {
     final bytes = await pickImage();
+
     if (bytes != null && mounted) {
       setState(() => postImage = bytes);
     }
@@ -65,33 +66,54 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // メニュー
-  Widget menuItem(IconData icon, String text) {
-    return InkWell(
-      onTap: () => debugPrint(text),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
+  // プロフィール編集
+  void editProfile() {
+    final controller = TextEditingController(text: accountName);
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('プロフィール編集'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: Colors.black54),
-            const SizedBox(width: 18),
-            Text(text, style: const TextStyle(fontSize: 14)),
+            GestureDetector(
+              onTap: changeProfileImage,
+              child: Column(
+                children: [
+                  avatar(70),
+                  const SizedBox(height: 8),
+                  const Text('画像を変更'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: 'アカウント名',
+                border: OutlineInputBorder(),
+              ),
+            ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('キャンセル'),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() => accountName = controller.text);
+              Navigator.pop(dialogContext);
+              controller.dispose();
+            },
+            child: const Text('保存'),
+          ),
+        ],
       ),
     );
   }
-
-  // プロフィール編集
- // プロフィール編集画面へ遷移
-void editProfile() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const ProfileEditPage(),
-    ),
-  );
-}
 
   // 投稿画像
   Widget postImageWidget() {
@@ -107,10 +129,7 @@ void editProfile() {
           ),
           clipBehavior: Clip.antiAlias,
           child: postImage != null
-              ? Image.memory(
-                  postImage!,
-                  fit: BoxFit.cover,
-                )
+              ? Image.memory(postImage!, fit: BoxFit.cover)
               : null,
         ),
       ),
@@ -158,7 +177,9 @@ void editPost() {
 }
   // 投稿欄
   Widget postWidget() {
-    if (postText.isEmpty) return const SizedBox.shrink();
+    if (postText.isEmpty && postImage == null) {
+      return const SizedBox.shrink();
+    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +192,8 @@ void editPost() {
             children: [
               Text(accountName, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 40),
-              Text(postText, style: const TextStyle(fontSize: 12)),
+              if (postText.isNotEmpty)
+                Text(postText, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 15),
               postImageWidget(),
               Row(
@@ -200,18 +222,25 @@ void editPost() {
     );
   }
 
-  // 中央プロフィール欄
+  // プロフィール画面
   Widget profileContent() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back, size: 30),
+          // 戻るボタン
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.arrow_back, size: 30),
+            ),
           ),
 
+          // プロフィール情報
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -223,7 +252,10 @@ void editPost() {
                     child: avatar(70),
                   ),
                   const SizedBox(height: 5),
-                  Text(accountName, style: const TextStyle(fontSize: 12)),
+                  Text(
+                    accountName,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ],
               ),
               const Spacer(),
@@ -231,7 +263,10 @@ void editPost() {
                 onPressed: editProfile,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black, width: 1.5),
+                  side: const BorderSide(
+                    color: Colors.black,
+                    width: 1.5,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
@@ -245,7 +280,12 @@ void editPost() {
           ),
 
           const SizedBox(height: 12),
-          Text(profileMessage, style: const TextStyle(fontSize: 12)),
+
+          Text(
+            profileMessage,
+            style: const TextStyle(fontSize: 12),
+          ),
+
           const SizedBox(height: 15),
 
           const Row(
@@ -257,9 +297,13 @@ void editPost() {
           ),
 
           const SizedBox(height: 12),
+
           const Text('ポスト', style: TextStyle(fontSize: 12)),
+
           const SizedBox(height: 15),
+
           const Divider(thickness: 1, color: Colors.grey),
+
           const SizedBox(height: 15),
 
           postWidget(),
@@ -268,117 +312,74 @@ void editPost() {
     );
   }
 
+  // 下部メニュー
+  Widget bottomItem(
+    IconData icon,
+    String text, {
+    bool selected = false,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: () => debugPrint('$text をクリック'),
+        child: SizedBox(
+          height: 55,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 22,
+                color: selected ? Colors.deepPurple : Colors.grey,
+              ),
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: selected ? Colors.deepPurple : Colors.grey,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+
+      // プロフィール表示
       body: SafeArea(
-        child: Row(
-          children: [
-            // 左側：メニュー
-            Expanded(
-              flex: 3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    menuItem(Icons.home_outlined, 'ホーム'),
-                    menuItem(Icons.search, '検索'),
-                    menuItem(Icons.person_outline, 'プロフィール'),
-                    menuItem(Icons.bookmark_border, '履歴'),
+        child: profileContent(),
+      ),
 
-                    const Spacer(),
-
-                    Row(
-                      children: [
-                        avatar(40),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                profileMessage,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.blue,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 18),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  Text(
-                                    accountName,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () => debugPrint('ログアウト'),
-                                    child: const Text(
-                                      'ログアウト',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.blue,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
+      // 画面下部メニュー
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 55,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              top: BorderSide(
+                color: Colors.grey,
+                width: 0.5,
               ),
             ),
-
-            const VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: Colors.grey,
-            ),
-
-            // 中央：プロフィール
-            Expanded(
-              flex: 4,
-              child: profileContent(),
-            ),
-
-            const VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: Colors.grey,
-            ),
-
-            // 右側：広告
-            Expanded(
-              flex: 3,
-              child: Padding(
-                padding: const EdgeInsets.all(30),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: Container(
-                    width: double.infinity,
-                    height: 180,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: line, width: 1.5),
-                    ),
-                    child: const Center(
-                      child: Text('広告とか？', style: TextStyle(fontSize: 16)),
-                    ),
-                  ),
-                ),
+          ),
+          child: Row(
+            children: [
+              bottomItem(Icons.search, '検索'),
+              bottomItem(Icons.home, 'ホーム'),
+              bottomItem(
+                Icons.person,
+                'マイページ',
+                selected: true,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
 
@@ -387,7 +388,11 @@ void editPost() {
         mini: true,
         backgroundColor: Colors.cyan,
         onPressed: changePostImage,
-        child: const Icon(Icons.add, color: Colors.yellow, size: 35),
+        child: const Icon(
+          Icons.add,
+          color: Colors.yellow,
+          size: 35,
+        ),
       ),
     );
   }
