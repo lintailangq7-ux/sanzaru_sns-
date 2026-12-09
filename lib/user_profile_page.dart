@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api_client.dart';
 import 'post_card.dart';
 import 'user_avatar.dart';
+import 'search_result.dart';
 
 /// アカウントの種類の絵文字
 String monkeyEmoji(String? type) {
