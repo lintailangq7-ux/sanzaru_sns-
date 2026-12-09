@@ -11,6 +11,7 @@ import 'wav_recorder.dart';
 import 'History.dart'; // ★あとで絶対削除(履歴画面への遷移用)// ★あとで絶対削除(履歴画面への遷移用)
 import 'profile_page.dart';
 import 'search_history_api.dart'; // ★追加:サーバーの検索履歴
+import 'main_shell.dart';
 
 void main() => runApp(const MyApp());
 
@@ -153,7 +154,7 @@ class MyApp extends StatelessWidget {
               displayColor: Palette.text,
             ),
       ),
-      home: const SearchPage(),
+      home: const MainShell(),
     );
   }
 }
@@ -162,7 +163,8 @@ class MyApp extends StatelessWidget {
 // 検索画面
 // ============================================================
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  final bool showBottomBar;
+  const SearchPage({super.key, this.showBottomBar = true});
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -401,6 +403,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor:Colors.white,
       body: SafeArea(
         child: GestureDetector(
           // 検索欄の外をタップしたら履歴を閉じる
@@ -440,10 +443,16 @@ class _SearchPageState extends State<SearchPage> {
         ),
       ),
 
-      // 下部メニュー
-      bottomNavigationBar: BottomNavigationBar(
+      
+// 下部メニュー
+   bottomNavigationBar: !widget.showBottomBar
+    ? null
+    : BottomNavigationBar(
+        backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
         currentIndex: NavIndex.current,
+        selectedItemColor: Colors.blue,
+        unselectedItemColor: Colors.grey,
         onTap: _onNavTap,
         items: bottomNavItems,
       ),

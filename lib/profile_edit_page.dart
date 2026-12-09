@@ -222,7 +222,26 @@ if (ApiClient.currentUser != null) {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-
+      appBar: AppBar(
+  backgroundColor: Colors.white,//背景色
+  surfaceTintColor: Colors.white,//スクロールしても色の変化を抑えるため
+  scrolledUnderElevation: 0,//スクロール時の影をなくす
+  leading: IconButton(
+    icon: const Icon(
+      Icons.arrow_back,
+      color: Colors.black,
+      size: 28,
+    ),
+    onPressed: () {
+      Navigator.pop(context);
+    },
+  ),
+  title: const Text(
+    'プロフィール編集',
+    style: TextStyle(color: Colors.black),
+  ),
+  iconTheme: const IconThemeData(color: Colors.black),
+),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -231,20 +250,7 @@ if (ApiClient.currentUser != null) {
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    // 戻るボタン
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          size: 30,
-                          color: Colors.black,
-                        ),
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-                      ),
-                    ),
+                 
 
                     _buildHeader(),
                     _buildNameField(),
@@ -335,132 +341,170 @@ if (ApiClient.currentUser != null) {
     debugPrint('現在のアイコンパス：$iconPath');
     debugPrint('現在のユーザー情報：$user');
     debugPrint('アイコンURL: $baseUrl/media/icons/$iconPath');
-    debugPrint('背景画像URL: $baseUrl/media/$backgroundPath');
+    debugPrint('背景画像URL: $baseUrl/media/backgrounds/$backgroundPath');
 
     return SizedBox(
       height: 230,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 背景画像
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 200,
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),//上部背景色
-                border: Border.all(
-                  color: Colors.black,
-                  width: 1,
-                ),
+// 背景画像
+Positioned(
+  top: 0,
+  left: 0,
+  right: 0,
+  height: 200,
+  child: Stack(
+    children: [
+      // 背景画像（枠全体をタップして変更）
+      Positioned.fill(
+        child: GestureDetector(
+          onTap: () => _pickImage(false),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5E9),
+              border: Border.all(
+                color: Colors.black,
+                width: 1,
               ),
+            ),
+            child: _backgroundImage != null
+                ? Image.memory(
+                    _backgroundImage!,
+                    width: double.infinity,
+                    height: double.infinity,
+                    fit: BoxFit.cover,
+                  )
+                : (backgroundPath != null &&
+                        backgroundPath.isNotEmpty)
+                    ? Image.network(
+                        '$baseUrl/media/backgrounds/$backgroundPath',
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          debugPrint('背景画像読み込み失敗：$error');
+                          return const Icon(
+                            Icons.camera_alt,
+                            size: 75,
+                            color: Color(0xFF81C784),
+                          );
+                        },
+                      )
+                    : const Icon(
+                        Icons.camera_alt,
+                        size: 75,
+                        color: Color(0xFF81C784),
+                      ),
+          ),
+        ),
+      ),
 
-              child: _backgroundImage != null
-              //新しく選択した背景画像
-                  ? Image.memory(
-                      _backgroundImage!,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                    )
-
-                    //保存済みの背景画像
-                    :(backgroundPath != null && backgroundPath.isNotEmpty)
-                  ? Image.network('$baseUrl/media/$backgroundPath',
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context,error,StackTrace){
-              debugPrint('背景画像読み込み失敗：$error');
-              debugPrint('背景画像URL：$baseUrl/media/$backgroundPath');
-
-              return const Icon(
-                Icons.camera_alt,
-                size: 75,
-                color: Color(0xFF81C784),
-              );
-                  },)
-                  : const Icon(
-                      Icons.camera_alt,
-                      size: 75,
-                      color: const Color(0xFF81C784),//カメラアイコン
-                    ),
+      // 右下のカメラボタン
+      Positioned(
+        right: 12,
+        bottom: 12,
+        child: GestureDetector(
+          onTap: () => _pickImage(false),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.camera_alt,
+              color: Colors.black,
+              size: 20,
             ),
           ),
-
-     
-
-       
-          // 背景画像変更（画像選択）
-          Positioned(
-            top: 65,
-            left: 0,
-            right: 0,
-            child: GestureDetector(
-              onTap: () => _pickImage(false),
-             
-            ),
-          ),
-
-          // プロフィールアイコン
-          Positioned(
-            top: 160,
-            left: 10,
-            child: GestureDetector(
-              onTap: () => _pickImage(true),
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),//背景色(プロフィールアイコン)
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0xFF757575),//プロフィールアイコン枠線
-                    width: 1.5,
-                  ),
-                ),
-
-                child: ClipOval(
-  child: _iconImage != null
-      // 新しく選択した画像を優先
-      ? Image.memory(
-          _iconImage!,
+        ),
+      ),
+    ],
+  ),
+),
+          
+// プロフィールアイコン
+Positioned(
+  top: 160,
+  left: 10,
+  child: Stack(
+    clipBehavior: Clip.none,
+    children: [
+      // プロフィール画像（全体をタップして変更）
+      GestureDetector(
+        onTap: () => _pickImage(true),
+        child: Container(
           width: 80,
           height: 80,
-          fit: BoxFit.cover,
-        )
-
-      // 保存済みのアイコン画像
-      : (iconPath != null && iconPath.isNotEmpty)
-          ? Image.network(
-              '$baseUrl/media/icons/$iconPath',
-              width: 80,
-              height: 80,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                debugPrint('アイコン読み込み失敗：$error');
-                debugPrint('画像URL：$baseUrl/media/icons/$iconPath');
-
-                return const Icon(
-                  Icons.person,
-                  size: 45,
-                  color: Color(0xFF81C784),
-                );
-              },
-            )
-
-          // アイコン未設定の場合
-          : const Icon(
-              Icons.person,
-              size: 45,
-              color: Color(0xFF81C784),
-            ),
-),
-              ),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8F5E9),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0xFF757575),
+              width: 1.5,
             ),
           ),
+          child: ClipOval(
+            child: _iconImage != null
+                ? Image.memory(
+                    _iconImage!,
+                    width: 80,
+                    height: 80,
+                    fit: BoxFit.cover,
+                  )
+                : (iconPath != null && iconPath.isNotEmpty)
+                    ? Image.network(
+                        '$baseUrl/media/icons/$iconPath',
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          debugPrint('アイコン読み込み失敗：$error');
+                          return const Icon(
+                            Icons.person,
+                            size: 45,
+                            color: Color(0xFF81C784),
+                          );
+                        },
+                      )
+                    : const Icon(
+                        Icons.person,
+                        size: 45,
+                        color: Color(0xFF81C784),
+                      ),
+          ),
+        ),
+      ),
+
+      // 右下のカメラボタン
+      Positioned(
+        right: -4,
+        bottom: -4,
+        child: GestureDetector(
+          onTap: () => _pickImage(true),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.grey.shade300,
+                width: 1,
+              ),
+            ),
+            child: const Icon(
+              Icons.camera_alt,
+              color: Colors.black,
+              size: 16,
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+),
+
         ],
       ),
     );

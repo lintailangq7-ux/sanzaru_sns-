@@ -6,7 +6,7 @@ const useServer = false;  // サーバー使うとき:true / ローカル:false
 
 String get baseUrl {
   if (useServer) {
-    return 'http://10.22.107.227:8080/app';
+    return 'http://10.22.107.227:8080/SaruSNS';  
   } else {
     if (kIsWeb) return 'http://localhost:8080/SaruSNS';
     if (defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8080/SaruSNS';
