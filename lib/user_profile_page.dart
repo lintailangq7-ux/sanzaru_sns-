@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api_client.dart';
 import 'post_card.dart';
 import 'user_avatar.dart';
+import 'search_result.dart';
 
 /// アカウントの種類の絵文字
 String monkeyEmoji(String? type) {
@@ -160,7 +161,16 @@ class _UserProfilePageState extends State<UserProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('プロフィール')),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,//タイトル、戻るボタンの色
+        elevation: 0,
+        surfaceTintColor: Colors.white,
+        
+        title: const Text('プロフィール')),
+      
+
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {

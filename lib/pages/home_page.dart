@@ -218,7 +218,9 @@ Future<void> openProfilePage() async {
           }).toList();
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+
         // ★★★★★ 変更ここから: 文字「さんさるトーク」を画像にする(高さは元の文字と同じくらいの24) ★★★★★
         // ▼元のコード
         // title: const Text('さんさるトーク'),
@@ -231,6 +233,11 @@ Future<void> openProfilePage() async {
           errorBuilder: (context, error, stack) => const Text('さんさるトーク'),
         ),
         // ★★★★★ 変更ここまで ★★★★★
+
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
       ),
       
       // 投稿作成ボタン（ホーム画面のみ表示）
@@ -600,7 +607,11 @@ if (textHidden) ...[
 
       // 下部メニュー
       bottomNavigationBar: !widget.showBottomBar ? null : BottomNavigationBar(
+        backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
+        selectedItemColor: Colors.blue,
+        unselectedItemColor: Colors.grey,
+        elevation: 0,
         //現在選択しているメニュー
         currentIndex: selectedIndex,
         //メニューを押したときの処理
