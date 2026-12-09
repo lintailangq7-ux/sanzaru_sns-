@@ -5,10 +5,9 @@ import 'Search.Dart';
 import 'pages/home_page.dart';
 import 'profile_page.dart';
 import 'api_client.dart';
-import 'package:srusns_frontend/api_client.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-
+import 'user_avatar.dart';
 
 void main(){
   runApp(const MaterialApp(debugShowCheckedModeBanner: false,
@@ -83,18 +82,23 @@ Widget bottomIcon(IconData icon, double size, String name) {
 }
   @override
   void initState() {
+    debugPrint('ログイン情報：${ApiClient.currentUser}');
     super.initState();
 
-    _nameController = TextEditingController(
-      text: widget.initialName,
-    );
+   // ログイン中のユーザー情報を取得
+  final user = ApiClient.currentUser;
 
-    _bioController = TextEditingController(
-      text: widget.initialBio,
-    );
-
-    _birthday = widget.initialBirthday;
-  }
+   //名前
+   _nameController = TextEditingController(
+    text: user?['displayName']?.toString() ?? '',
+  ); 
+   //自己紹介
+  _bioController = TextEditingController(
+    text: user?['bio']?.toString() ?? widget.initialBio,
+  );
+  //誕生日
+  _birthday = widget.initialBirthday;
+}
 
   @override
   void dispose() {
@@ -187,6 +191,10 @@ Widget bottomIcon(IconData icon, double size, String name) {
         backgroundBytes: _backgroundImage,
         backgroundName: _backgroundImage != null ? 'bg.jpg' : null,
       );
+      // ログイン中のユーザー情報も更新
+if (ApiClient.currentUser != null) {
+  ApiClient.currentUser!['displayName'] = name;
+}
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -208,26 +216,39 @@ Widget bottomIcon(IconData icon, double size, String name) {
   
    
 
+  
+ 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-    
+      backgroundColor: Colors.white,
 
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // プロフィール編集部分
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
+                    // 戻るボタン
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          size: 30,
+                          color: Colors.black,
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ),
+
                     _buildHeader(),
-
                     _buildNameField(),
-
                     _buildBioField(),
-
                     _buildBirthdayField(),
                   ],
                 ),
@@ -237,59 +258,85 @@ Widget bottomIcon(IconData icon, double size, String name) {
         ),
       ),
 
-      // 下部メニュー（遷移）
-bottomNavigationBar: BottomNavigationBar(
-  
-  type: BottomNavigationBarType.fixed,
+      // 保存ボタン・下部メニュー
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: SizedBox(
+              width: 200,
+              height: 45,
+              child: ElevatedButton(
+                onPressed: _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4CA632),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: const Text(
+                  '保存する',
+                  style: TextStyle(fontSize: 15),
+                ),
+              ),
+            ),
+          ),
 
-  // マイページを選択状態にする
-  currentIndex: 2,
-
-  onTap: (index) {
-    if (index == 0) {
-      // 検索画面
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const SearchPage(),
-        ),
-      );
-
-    } else if (index == 1) {
-      // ホーム画面
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomePage(),
-        ),
-      );
-
-    } else if (index == 2) {
-      // マイページ
-      Navigator.pop(context);
-    }
-  },
-
-  items: const [
-    BottomNavigationBarItem(
-      icon: Icon(Icons.search),
-      label: '検索',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.home),
-      label: 'ホーム',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.person),
-      label: 'マイページ',
-    ),
-  ],
-),
+          BottomNavigationBar(
+            backgroundColor: Colors.white,
+            type: BottomNavigationBarType.fixed,
+            currentIndex: 2,
+            selectedItemColor: const Color(0xFF4CA632),
+            unselectedItemColor: Colors.grey,
+            onTap: (index) {
+              if (index == 0) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SearchPage(),
+                  ),
+                );
+              } else if (index == 1) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HomePage(),
+                  ),
+                );
+              } else if (index == 2) {
+                Navigator.pop(context);
+              }
+            },
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.search),
+                label: '検索',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home),
+                label: 'ホーム',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.person),
+                label: 'マイページ',
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   // 上部背景・戻る・保存
   Widget _buildHeader() {
+    final user = ApiClient.currentUser;
+    final backgroundPath = user?['backgroundPath']?.toString();
+    final iconPath = user?['iconPath']?.toString();
+    debugPrint('現在のアイコンパス：$iconPath');
+    debugPrint('現在のユーザー情報：$user');
+    debugPrint('アイコンURL: $baseUrl/media/icons/$iconPath');
+    debugPrint('背景画像URL: $baseUrl/media/$backgroundPath');
+
     return SizedBox(
       height: 230,
       child: Stack(
@@ -311,10 +358,30 @@ bottomNavigationBar: BottomNavigationBar(
               ),
 
               child: _backgroundImage != null
+              //新しく選択した背景画像
                   ? Image.memory(
                       _backgroundImage!,
+                      width: double.infinity,
+                      height: double.infinity,
                       fit: BoxFit.cover,
                     )
+
+                    //保存済みの背景画像
+                    :(backgroundPath != null && backgroundPath.isNotEmpty)
+                  ? Image.network('$baseUrl/media/$backgroundPath',
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context,error,StackTrace){
+              debugPrint('背景画像読み込み失敗：$error');
+              debugPrint('背景画像URL：$baseUrl/media/$backgroundPath');
+
+              return const Icon(
+                Icons.camera_alt,
+                size: 75,
+                color: Color(0xFF81C784),
+              );
+                  },)
                   : const Icon(
                       Icons.camera_alt,
                       size: 75,
@@ -323,41 +390,9 @@ bottomNavigationBar: BottomNavigationBar(
             ),
           ),
 
-          // 戻るボタン
-          Positioned(
-            top: 10,
-            left: 10,
-            child: IconButton(
-              icon: const Icon(
-                Icons.arrow_back,
-                size: 30,
-                color: Colors.black,
-              ),
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-          ),
+     
 
-          // 保存ボタン
-          Positioned(
-            top: 10,
-            right: 10,
-            child: TextButton(
-              onPressed: _saveProfile,
-              style: TextButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                )
-              ),
-              child: const Text('保存',
-              style: TextStyle(fontSize: 15,),),
-            ),
-          ),
-
+       
           // 背景画像変更（画像選択）
           Positioned(
             top: 65,
@@ -388,17 +423,41 @@ bottomNavigationBar: BottomNavigationBar(
                 ),
 
                 child: ClipOval(
-                  child: _iconImage != null
-                      ? Image.memory(
-                          _iconImage!,
-                          fit: BoxFit.cover,
-                        )
-                      : const Icon(
-                          Icons.person,
-                          size: 45,
-                          color: const Color(0xFF81C784),//人物アイコン
-                        ),
-                ),
+  child: _iconImage != null
+      // 新しく選択した画像を優先
+      ? Image.memory(
+          _iconImage!,
+          width: 80,
+          height: 80,
+          fit: BoxFit.cover,
+        )
+
+      // 保存済みのアイコン画像
+      : (iconPath != null && iconPath.isNotEmpty)
+          ? Image.network(
+              '$baseUrl/media/icons/$iconPath',
+              width: 80,
+              height: 80,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                debugPrint('アイコン読み込み失敗：$error');
+                debugPrint('画像URL：$baseUrl/media/icons/$iconPath');
+
+                return const Icon(
+                  Icons.person,
+                  size: 45,
+                  color: Color(0xFF81C784),
+                );
+              },
+            )
+
+          // アイコン未設定の場合
+          : const Icon(
+              Icons.person,
+              size: 45,
+              color: Color(0xFF81C784),
+            ),
+),
               ),
             ),
           ),
@@ -592,4 +651,4 @@ bottomNavigationBar: BottomNavigationBar(
     
   }
 
-}
+  }

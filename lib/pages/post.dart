@@ -271,9 +271,11 @@ Future<void> toggleAudio(int index) async {
 
 
     return Scaffold(
+      backgroundColor: Colors.white,
  
       //上部メニュー
       appBar: AppBar(
+        backgroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back,
@@ -288,111 +290,46 @@ Future<void> toggleAudio(int index) async {
         title: const Text('投稿作成',style: TextStyle(color:Colors.black),
         ),
         iconTheme: const IconThemeData(color: Colors.black),
-        actions: [
-          OutlinedButton(
-onPressed: _isPosting ? null : () async {
-  if(postController.text.trim().isEmpty &&
-      selectedImages.isEmpty &&
-      selectedAudios.isEmpty){
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('投稿内容を入力してください')),
-    );
-    return;
-  }
-
-  setState(() {
-    _isPosting = true;
-    _errorMessage = null;
-  });
-
-  try {
-        // 画像・音声を全部読み込む
-    final images = <UploadFile>[];
-    for (final x in selectedImages) {
-      images.add(UploadFile(await x.readAsBytes(), x.name));
-    }
-    final audios = <UploadFile>[];
-    for (final a in selectedAudios) {
-      audios.add(UploadFile(await a.readAsBytes(), a.name));
-    }
-
-    // サーバーに送信(指紋はサーバーが計算して保存する)
-final newId = await ApiClient.createPost(
-      body: postController.text.trim(),
-      visibility: visibility,
-      images: images,
-      audios: audios,
-    );
-
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context); // 閉じる前に取っておく
-    Navigator.pop(context, newId); // できた投稿のid を、ホームに返す
-    messenger.showSnackBar(
-      const SnackBar(content: Text('投稿しました！')),
-    );
-  } on ApiException catch (e) {
-    setState(() => _errorMessage = e.message);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(e.message)),
-    );
-  } catch (e) {
-    setState(() => _errorMessage = '通信エラーが発生しました');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('通信エラーが発生しました')),
-    );
-  } finally {
-    if (mounted) setState(() => _isPosting = false);
-  }
-},
-      style: OutlinedButton.styleFrom(
-      side: BorderSide(
-        color: Colors.grey.shade400,
-        width: 1,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 8,
-      ),
-      minimumSize: const Size(0,38),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-          child: const Text('投稿',
-          style: TextStyle(
-            color:Colors.blue,
-            fontSize:16,
-          ),
-          ),
-          ),
-        ],
+      
 
       ),
         // 画面本体
       body: Padding(
         padding: const EdgeInsets.all(16),
+        child:SingleChildScrollView(
 
+        
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
-            // アカウント表示
-            Row(
-              children: [
-                CircleAvatar(
-                 
-                  child: Icon(
-                    Icons.person,
-                    color: Colors.white,
-                  ),
-                ),
-                  const SizedBox(width: 10),
-                  Text(userName),
-
-                
-              ],
-            ),
+           // アカウント表示
+Row(
+  children: [
+    CircleAvatar(
+      radius: 22,
+      backgroundColor: Colors.grey.shade300,
+      backgroundImage:
+          ApiClient.currentUser?['iconPath'] != null &&
+                  ApiClient.currentUser!['iconPath'].toString().isNotEmpty
+              ? NetworkImage(
+                  '$baseUrl/media/icons/${ApiClient.currentUser!['iconPath']}',
+                )
+              : null,
+      child:
+          ApiClient.currentUser?['iconPath'] == null ||
+                  ApiClient.currentUser!['iconPath'].toString().isEmpty
+              ? const Icon(
+                  Icons.person,
+                  color: Colors.white,
+                  size: 26,
+                )
+              : null,
+    ),
+    const SizedBox(width: 10),
+    Text(userName),
+  ],
+),
 
           //ユーザー名と公開範囲の間の余白
           const SizedBox(height: 20),
@@ -648,6 +585,96 @@ Container(
           ],
         ),
  ),
+      ),
+ // 下部の投稿ボタン
+bottomNavigationBar: SafeArea(
+  child:Padding(padding: const EdgeInsets.only(bottom: 25),
+  child: SizedBox(
+    height: 65,
+    child: Center(
+      child: SizedBox(
+        width: 200,
+        height: 45,
+        child: ElevatedButton(
+          onPressed: _isPosting ? null : () async {
+        
+  if(postController.text.trim().isEmpty &&
+      selectedImages.isEmpty &&
+      selectedAudios.isEmpty){
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('投稿内容を入力してください')),
+    );
+    return;
+  }
+
+  setState(() {
+    _isPosting = true;
+    _errorMessage = null;
+  });
+
+  try {
+        // 画像・音声を全部読み込む
+    final images = <UploadFile>[];
+    for (final x in selectedImages) {
+      images.add(UploadFile(await x.readAsBytes(), x.name));
+    }
+    final audios = <UploadFile>[];
+    for (final a in selectedAudios) {
+      audios.add(UploadFile(await a.readAsBytes(), a.name));
+    }
+
+    // サーバーに送信(指紋はサーバーが計算して保存する)
+final newId = await ApiClient.createPost(
+      body: postController.text.trim(),
+      visibility: visibility,
+      images: images,
+      audios: audios,
+    );
+
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context); // 閉じる前に取っておく
+    Navigator.pop(context, newId); // できた投稿のid を、ホームに返す
+    messenger.showSnackBar(
+      const SnackBar(content: Text('投稿しました！')),
+    );
+  } on ApiException catch (e) {
+    setState(() => _errorMessage = e.message);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.message)),
+    );
+  } catch (e) {
+    setState(() => _errorMessage = '通信エラーが発生しました');
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('通信エラーが発生しました')),
+    );
+  } finally {
+    if (mounted) setState(() => _isPosting = false);
+  }
+
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.blue,
+            foregroundColor: Colors.black,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: const Text(
+            '投稿する',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+),
+
+),
+
 );
 
 
