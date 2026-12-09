@@ -219,7 +219,12 @@ Future<void> openProfilePage() async {
           }).toList();
     // ★★★★★ 変更ここまで ★★★★★
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
         title: const Text('さんさるトーク'),
       ),
       
@@ -590,7 +595,11 @@ if (textHidden) ...[
 
       // 下部メニュー
       bottomNavigationBar: !widget.showBottomBar ? null : BottomNavigationBar(
+        backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
+        selectedItemColor: Colors.blue,
+        unselectedItemColor: Colors.grey,
+        elevation: 0,
         //現在選択しているメニュー
         currentIndex: selectedIndex,
         //メニューを押したときの処理
