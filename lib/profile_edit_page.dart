@@ -225,7 +225,7 @@ if (ApiClient.currentUser != null) {
   
    
 
-  
+  //戻るボタン・タイトル
  
   @override
   Widget build(BuildContext context) {
@@ -236,6 +236,7 @@ if (ApiClient.currentUser != null) {
   surfaceTintColor: Colors.white,//スクロールしても色の変化を抑えるため
   scrolledUnderElevation: 0,//スクロール時の影をなくす
   leading: IconButton(
+    tooltip: 'back',
     icon: const Icon(
       Icons.arrow_back,
       color: Colors.black,
