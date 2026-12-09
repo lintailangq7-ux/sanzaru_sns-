@@ -115,50 +115,6 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // 投稿編集
-  void editPost() {
-    final controller = TextEditingController(text: postText);
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('投稿編集'),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              controller.dispose();
-            },
-            child: const Text('キャンセル'),
-          ),
-          TextButton(
-            onPressed: () {
-              setState(() => postText = controller.text);
-              Navigator.pop(dialogContext);
-              controller.dispose();
-            },
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 投稿削除
-  void deletePost() {
-    setState(() {
-      postText = '';
-      postImage = null;
-    });
-  }
-
   // 投稿画像
   Widget postImageWidget() {
     return Center(
