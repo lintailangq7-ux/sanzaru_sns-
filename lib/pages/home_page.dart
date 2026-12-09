@@ -360,6 +360,8 @@ Future<void> openProfilePage() async {
  
   return Card(
     margin: const EdgeInsets.only(bottom: 12),
+    color: const Color(0xFFF6FAFF),
+    elevation: 0,
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -597,9 +599,9 @@ if (textHidden) ...[
       bottomNavigationBar: !widget.showBottomBar ? null : BottomNavigationBar(
         backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: Colors.blue,
+        selectedItemColor:  const Color (0xFF267BCB),
         unselectedItemColor: Colors.grey,
-        elevation: 0,
+        elevation: 12,
         //現在選択しているメニュー
         currentIndex: selectedIndex,
         //メニューを押したときの処理

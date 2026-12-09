@@ -135,6 +135,15 @@ Widget bottomIcon(IconData icon, double size, String name) {
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
       helpText: '生年月日を選択',
+      
+      builder: (context,child){
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(primary:Color(0xFF267BCB),onPrimary: Colors.white,
+        ),),
+         child: child!,
+         );
+      },
     );
 
     if (picked != null) {
@@ -264,19 +273,21 @@ if (ApiClient.currentUser != null) {
         ),
       ),
 
-      // 保存ボタン・下部メニュー
+     
+      // 保存・キャンセルボタンと下部メニュー
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // 保存ボタン
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.only(top: 10, bottom: 5),
             child: SizedBox(
               width: 200,
               height: 45,
               child: ElevatedButton(
                 onPressed: _saveProfile,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4CA632),
+                  backgroundColor: const Color(0xFF267BCB),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -288,11 +299,38 @@ if (ApiClient.currentUser != null) {
             ),
           ),
 
+          // キャンセルボタン
+          Padding(
+            padding: const EdgeInsets.only(top: 5, bottom: 10),
+            child: SizedBox(
+              width: 200,
+              height: 45,
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.maybePop(context);
+                },
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF267BCB),
+                  side: const BorderSide(
+                    color: Color(0xFF267BCB),
+                    width: 1.5,
+                  ),
+                ),
+                child: const Text(
+                  'キャンセル',
+                  style: TextStyle(fontSize: 15),
+                ),
+              ),
+            ),
+          ),
+
+          // 下部メニュー
           BottomNavigationBar(
             backgroundColor: Colors.white,
             type: BottomNavigationBarType.fixed,
             currentIndex: 2,
-            selectedItemColor: const Color(0xFF4CA632),
+            selectedItemColor: const Color(0xFF267BCB),
             unselectedItemColor: Colors.grey,
             onTap: (index) {
               if (index == 0) {
@@ -330,6 +368,7 @@ if (ApiClient.currentUser != null) {
           ),
         ],
       ),
+ 
     );
   }
 
@@ -556,14 +595,14 @@ Positioned(
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(
-                  color: Color(0xFFB7D5BD),
+                  color: Color(0xFFB7D5F0),
                 ),
               ),
               //入力の枠
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(
-                  color: Color(0xFF81C784),
+                  color: Color(0xFF267BCB),
                   width: 1.5,
                 ),
               ),
@@ -619,14 +658,14 @@ Positioned(
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(
-                    color: Color(0xFFB7D5BD),
+                    color: Color(0xFFFFB7D5F0),
                   ),
                 ),
                 //入力中
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(
-                    color: Color(0xFF81C784),
+                    color: Color(0xFF267BCB),
                     width: 1.5,
                   ),
                 ),
@@ -669,7 +708,7 @@ Positioned(
                 ),
                 decoration: BoxDecoration(
                   border:Border.all(
-                    color: const Color(0xFFB7D5BD),//生年月日選択の枠線
+                    color: const Color(0xFFB7D5F0),//生年月日選択の枠線
                     width: 1.5
                     ),
                     borderRadius: BorderRadius.circular(8),
@@ -682,7 +721,7 @@ Positioned(
 
                     const Icon(
                       Icons.calendar_month,
-                      color: const Color(0xFF81C784),//カレンダーアイコン
+                      color: const Color(0xFF267BCB),//カレンダーアイコン
                     ),
                   ],
                 ),

@@ -16,7 +16,7 @@ class ResultBottomBar extends StatelessWidget {
       backgroundColor: Colors.white,//背景色
       type: BottomNavigationBarType.fixed,
       currentIndex: 0, // この画面は「検索」の続き
-      selectedItemColor: Colors.blue,//選択中のメニュー
+      selectedItemColor: const Color(0xFF267BCB),//選択中のメニュー
       unselectedItemColor: Colors.grey,//未選択のメニュー
       onTap: (index) {
         switch (index) {

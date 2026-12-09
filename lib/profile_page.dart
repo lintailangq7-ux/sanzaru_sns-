@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'profile_edit_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -65,55 +66,16 @@ class _ProfilePageState extends State<ProfilePage> {
           : null,
     );
   }
-
-  // プロフィール編集
-  void editProfile() {
-    final controller = TextEditingController(text: accountName);
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('プロフィール編集'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              onTap: changeProfileImage,
-              child: Column(
-                children: [
-                  avatar(70),
-                  const SizedBox(height: 8),
-                  const Text('画像を変更'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                labelText: 'アカウント名',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('キャンセル'),
-          ),
-          TextButton(
-            onPressed: () {
-              setState(() => accountName = controller.text);
-              Navigator.pop(dialogContext);
-              controller.dispose();
-            },
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-  }
+  
+//プロフィール編集
+Future<void> editProfile() async {
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const ProfileEditPage(), // プロフィール編集画面へ遷移
+    ),
+  );
+}
 
   // 投稿画像
   Widget postImageWidget() {
