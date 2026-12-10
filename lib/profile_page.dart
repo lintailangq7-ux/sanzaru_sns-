@@ -261,14 +261,12 @@ void editPost() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        avatar(40, user),
-        const SizedBox(width: 15),
+
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(user),
-              const SizedBox(height: 40),
+            
                 if (posts.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(24),
