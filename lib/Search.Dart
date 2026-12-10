@@ -451,7 +451,7 @@ class _SearchPageState extends State<SearchPage> {
         backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
         currentIndex: NavIndex.current,
-        selectedItemColor: Colors.blue,
+        selectedItemColor:  const Color (0xFF267BCB),
         unselectedItemColor: Colors.grey,
         onTap: _onNavTap,
         items: bottomNavItems,

@@ -1,12 +1,16 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+<<<<<<< HEAD
 import 'Search.dart';
 import 'pages/home_page.dart';
 import 'profile_edit_page.dart';
 import 'api_client.dart';
 import 'user_avatar.dart';
 import 'post_card.dart';
+=======
+import 'profile_edit_page.dart';
+>>>>>>> fb744c7ab6bfa18f7784055869da93cac55aab20
 
 class ProfilePage extends StatefulWidget {
   final bool showBottomBar; 
@@ -193,8 +197,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // プロフィール編集
- // プロフィール編集画面へ遷移
+// プロフィール編集
 Future<void> editProfile() async {
     final saved = await Navigator.push<bool>(
       context,
@@ -202,6 +205,7 @@ Future<void> editProfile() async {
     );
     if (saved == true) _reload();
   }
+
 
 // 投稿削除
 void deletePost() {

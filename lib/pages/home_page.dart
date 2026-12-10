@@ -14,7 +14,6 @@ import '../user_avatar.dart';
 import '../main_shell.dart';
 // ★★★★★ 追加ここから: ＃タップで検索結果画面(SearchResultPage)へ移動するため ★★★★★
 import '../search_result.dart';
-// ★★★★★ 追加ここまで ★★★★★
 
 
 
@@ -217,10 +216,28 @@ Future<void> openProfilePage() async {
             final text = (p['content'] ?? p['text'])?.toString() ?? '';
             return text.contains(_searchWord!);
           }).toList();
-    // ★★★★★ 変更ここまで ★★★★★
+
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('さんさるトーク'),
+
+        // ★★★★★ 変更ここから: 文字「さんさるトーク」を画像にする(高さは元の文字と同じくらいの24) ★★★★★
+        // ▼元のコード
+        // title: const Text('さんさるトーク'),
+        // ▼新しいコード(画像: assets/images/sansaru_talk.png)
+        title: Image.asset(
+          'assets/images/transparent_sansalutalk_text_logo.png',
+          height: 100,
+          fit: BoxFit.contain,
+          // 画像が読めないときは、元の文字を出す
+          errorBuilder: (context, error, stack) => const Text('さんさるトーク'),
+        ),
+        // ★★★★★ 変更ここまで ★★★★★
+
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
       ),
       
       // 投稿作成ボタン（ホーム画面のみ表示）
@@ -355,6 +372,8 @@ Future<void> openProfilePage() async {
  
   return Card(
     margin: const EdgeInsets.only(bottom: 12),
+    color: const Color(0xFFF6FAFF),
+    elevation: 0,
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -590,7 +609,11 @@ if (textHidden) ...[
 
       // 下部メニュー
       bottomNavigationBar: !widget.showBottomBar ? null : BottomNavigationBar(
+        backgroundColor: Colors.white,
         type: BottomNavigationBarType.fixed,
+        selectedItemColor:  const Color (0xFF267BCB),
+        unselectedItemColor: Colors.grey,
+        elevation: 12,
         //現在選択しているメニュー
         currentIndex: selectedIndex,
         //メニューを押したときの処理

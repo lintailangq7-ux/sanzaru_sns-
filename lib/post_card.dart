@@ -288,19 +288,7 @@ class _PostCardState extends State<PostCard> {
 
             const SizedBox(height: 8),
 
-            // 投稿日時
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                formatPostTime(createdAt),
-                style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 8),
+           
 
             // いいね・コメント
             PostActions(

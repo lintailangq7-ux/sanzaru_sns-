@@ -277,6 +277,7 @@ Future<void> toggleAudio(int index) async {
       appBar: AppBar(
         backgroundColor: Colors.white,
         leading: IconButton(
+          tooltip: 'back',
           icon: const Icon(
             Icons.arrow_back,
           color:Colors.black,

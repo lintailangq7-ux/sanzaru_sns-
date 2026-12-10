@@ -161,7 +161,16 @@ class _UserProfilePageState extends State<UserProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('プロフィール')),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,//タイトル、戻るボタンの色
+        elevation: 0,
+        surfaceTintColor: Colors.white,
+        
+        title: const Text('プロフィール')),
+      
+
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
