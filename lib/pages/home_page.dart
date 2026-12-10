@@ -7,9 +7,9 @@ import '../api_client.dart';
 import '../media_config.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'post.dart';
-import '../user_profile_page.dart';
+import '../user_profile_page.dart' ;
 import '../Search.Dart' as search;
-import '../profile_page.dart';
+import '../profile_page.dart' as prof;
 import '../user_avatar.dart';
 import '../main_shell.dart';
 // ★★★★★ 追加ここから: ＃タップで検索結果画面(SearchResultPage)へ移動するため ★★★★★
@@ -64,7 +64,7 @@ Future<void> openProfilePage() async {
   await Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (context) => const ProfilePage(),),);
+      builder: (context) => const prof.ProfilePage(),),);
   if (!mounted) return;
   setState(() => selectedIndex = 1); // 戻ってきたらホームの表示にする
   _loadPosts(); // 名前やアイコンを変えたかもしれないので、読み込み直す

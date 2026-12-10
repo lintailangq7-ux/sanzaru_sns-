@@ -127,6 +127,48 @@ class ApiClient {
     return data['id'] as int;
   }
 
+   /// 投稿を削除 (DELETE /api/posts/{id})。自分の投稿だけ
+  static Future<void> deletePost(int id) async {
+    final http.Response res;
+    try {
+      res = await http.delete(
+        Uri.parse('$baseUrl/api/posts/$id'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException(_errorOf(res, '削除できませんでした'));
+    }
+  }
+
+  /// 投稿の本文を編集 (POST /api/posts/{id})。自分の投稿だけ
+  static Future<void> editPost(int id, String body) async {
+    final http.Response res;
+    try {
+      res = await http.post(
+        Uri.parse('$baseUrl/api/posts/$id'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+        body: {'body': body}, // フォーム形式で送る
+      );
+    } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException(_errorOf(res, '編集できませんでした'));
+    }
+  }
+
+  /// エラーの返事から、画面に出す文を取り出す
+  static String _errorOf(http.Response res, String fallback) {
+    try {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      if (data is Map && data['error'] != null) return data['error'].toString();
+    } catch (_) {}
+    return fallback;
+  }
+
   
   /// テキスト検索 (SearchServlet)  SearchMode: テキスト=1 画像=2 音声=3
   static Future<List<Map<String, dynamic>>> searchPosts(String keyword) async {
