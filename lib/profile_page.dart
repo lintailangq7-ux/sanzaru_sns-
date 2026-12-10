@@ -341,82 +341,129 @@ void _snack(String text) {
   }
 
   // 中央プロフィール欄
-  Widget _buildHeader(Map<String, dynamic> user) {
+  Widget profileContent(user, posts) {
+
     final type = user['type']?.toString();
     final bio = (user['bio'] ?? '').toString();
+    final iconPath = user['iconPath']?.toString();
+    final bgPath = user['backgroundPath']?.toString();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 背景の上に、アイコンを重ねる
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            _Banner(userId: _myId, name: user['backgroundPath']?.toString()),
-            Positioned(
-              left: 16,
-              bottom: -36,
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: UserAvatar(
-                  userId: _myId,
-                  iconName: user['iconPath']?.toString(),
-                  radius: 36,
-                ),
-              ),
-            ),
-          ],
-        ),
-        // アイコンの下の分の余白(右に、編集ボタン)
-        SizedBox(
-          height: 48,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: OutlinedButton(
-                onPressed: _editProfile,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black, width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                ),
-                child: const Text('プロフィール編集', style: TextStyle(fontSize: 12)),
-              ),
-            ),
+
+    
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+
+
+
+        
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back, size: 30),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
+
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                (user['displayName'] ?? '').toString(),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              SizedBox(
+                height: 160,
+                width: double.infinity,
+                child: bgPath != null && bgPath.isNotEmpty
+                    ? Image.network(
+                      '$baseUrl/media/backgrounds/$bgPath',
+                       fit: BoxFit.cover,
+                       errorBuilder: (context, error, stackTrace) {
+                         return Container(color: const Color(0xFFE8F5E9));
+                       },
+                      )
+                    : Container(color: const Color(0xFFE8F5E9)),
               ),
-              const SizedBox(height: 4),
-              Text('${monkeyEmoji(type)} ${monkeyLabel(type)}'),
-              if (bio.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(bio),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Text('投稿 ${_count(user, 'postCount')}'),
-                  const SizedBox(width: 16),
-                  Text('フォロー中 ${_count(user, 'followingCount')}'),
-                  const SizedBox(width: 16),
-                  Text('フォロワー ${_count(user, 'followerCount')}'),
-                ],
-              ),
-              const SizedBox(height: 12),
+
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(0, -40), // 背景に重ねて上に出す
+                          child: UserAvatar(
+                            userId: (user['id'] as num?)?.toInt(),
+                            iconName: iconPath,
+                            radius: 36,
+                          ),
+                        ),
+                    
+                        const SizedBox(height: 5),
+                        Expanded(
+                          child: Column(
+                           crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                (user['displayName'] ?? '').toString(),
+                                style: const TextStyle(
+                                    fontSize: 20, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('${monkeyEmoji(type)} ${monkeyLabel(type)}')
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        OutlinedButton(
+                          onPressed: editProfile,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            side: const BorderSide(color: Colors.black, width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                          )     ,
+                          child: const Text(
+                            'プロフィール編集',
+                            style: TextStyle(fontSize: 12),
+                         ),
+                        ),
+                      ],
+                    ),
+                    if (bio.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(bio),
+                    ],
+
+                    const SizedBox(height: 12),
+                    Text(profileMessage, style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 15),
+
+                    Row(
+                      children: [
+                        Text('${_count(user, 'followingCount')} フォロー中', style: TextStyle(fontSize: 12)),
+                        SizedBox(width: 15),
+                        Text('${_count(user, 'followerCount')} フォロワー', style: TextStyle(fontSize: 12)),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+                    const Text('ポスト', style: TextStyle(fontSize: 12)),
+                    const SizedBox(height: 15),
+                    const Divider(thickness: 1, color: Colors.grey),
+                      const SizedBox(height: 15),
+
+                    postWidget(user, posts),
+                  ],
+
+                  
+                ),
+              ),   
             ],
           ),
-        ),
-      ],
+        ],
+      )
     );
   }
 
