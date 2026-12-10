@@ -288,7 +288,7 @@ if (ApiClient.currentUser != null) {
               child: ElevatedButton(
                 onPressed: _saveProfile,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF267BCB),
+                  backgroundColor: Colors.blue,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -312,9 +312,9 @@ if (ApiClient.currentUser != null) {
                 },
                 style: OutlinedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF267BCB),
+                  foregroundColor: Colors.blue,
                   side: const BorderSide(
-                    color: Color(0xFF267BCB),
+                    color: Colors.blue,
                     width: 1.5,
                   ),
                 ),
@@ -402,7 +402,7 @@ Positioned(
           onTap: () => _pickImage(false),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
+              color: const Color(0xFFEFF7FF),
               border: Border.all(
                 color: Colors.black,
                 width: 1,
@@ -427,14 +427,14 @@ Positioned(
                           return const Icon(
                             Icons.camera_alt,
                             size: 75,
-                            color: Color(0xFF81C784),
+                            color: Color(0xFF64A9E8),
                           );
                         },
                       )
                     : const Icon(
                         Icons.camera_alt,
                         size: 75,
-                        color: Color(0xFF81C784),
+                        color: Color(0xFF64A9E8),
                       ),
           ),
         ),
@@ -478,7 +478,7 @@ Positioned(
           width: 80,
           height: 80,
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F5E9),
+            color: const Color(0xFFDCEEFF),
             shape: BoxShape.circle,
             border: Border.all(
               color: const Color(0xFF757575),
@@ -504,14 +504,14 @@ Positioned(
                           return const Icon(
                             Icons.person,
                             size: 45,
-                            color: Color(0xFF81C784),
+                            color: Color(0xFF267BCB),
                           );
                         },
                       )
                     : const Icon(
                         Icons.person,
                         size: 45,
-                        color: Color(0xFF81C784),
+                        color: Color(0xFF267BCB),
                       ),
           ),
         ),

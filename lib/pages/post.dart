@@ -139,20 +139,42 @@ bool isPlaying = false;
       context: context,
       builder: (context) {
         return AlertDialog(
+          backgroundColor: Colors.white,
           title: const Text('ハッシュタグを追加'),
-          content: TextField(
-            controller: hashtagController,
-            maxLength: 50,
-            decoration: const InputDecoration(
-              labelText: 'ハッシュタグを入力',
-              hintText: '例：旅行',
-            ),
+          content: Column(
+           mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    const Text(
+      '※先頭に「#」を自動で付けます',
+      style: TextStyle(
+        color: Colors.grey,
+        fontSize: 12,
+      ),
+    ),
+    const SizedBox(height: 8),
+    TextField(
+      controller: hashtagController,
+      maxLength: 50,
+      decoration: const InputDecoration(
+        hintText: '例：旅行',
+        hintStyle: TextStyle(
+          color: Colors.grey,
+          fontSize: 12,
+        ),
+      ),
+    ),
+  ],
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
               },
+              style:TextButton.styleFrom(
+                foregroundColor: Colors.blue,//ボタンの文字の色
+                overlayColor: Colors.blue.withValues(alpha:0.2),//カーソル置いたとき,クリックしたとき
+              ),
               child: const Text('キャンセル'),
             ),
             TextButton(
@@ -177,6 +199,10 @@ bool isPlaying = false;
 
                 Navigator.pop(context);
               },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.blue,
+                overlayColor: Colors.blue.withValues(alpha: 0.2),
+              ),
               child: const Text('追加'),
             ),
           ],
@@ -264,6 +290,19 @@ Future<void> toggleAudio(int index) async {
     isPlaying = true;
   });
 }
+// 公開範囲ごとのアイコン
+IconData _visibilityIcon(String value) {
+  switch (value) {
+    case 'public':
+      return Icons.public;
+    case 'followers':
+      return Icons.people;
+    case 'private':
+      return Icons.lock;
+    default:
+      return Icons.public;
+  }
+}
   @override
   Widget build(BuildContext context) {
     print('ログイン情報: ${ApiClient.currentUser}');
@@ -334,24 +373,123 @@ Row(
 
           //ユーザー名と公開範囲の間の余白
           const SizedBox(height: 20),
-            // 公開範囲
-            DropdownButton<String>(
-              value: visibility,
-                            items: visibilityLabels.entries
-                  .map((e) => DropdownMenuItem(
-                      value: e.key,
-                      child: Text(e.value),
-                    ))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    visibility = value;
-                  });
-                }
-              },
-            ),
+           // 公開範囲
+Theme(
+  data: Theme.of(context).copyWith(
+    canvasColor: Colors.white,
+    splashColor: Colors.transparent,
+    highlightColor: Colors.transparent,
+    hoverColor: Colors.blue.withValues(alpha: 0.08),
+    focusColor: Colors.transparent,
+   
+  ),
+  child:Padding(padding: const EdgeInsets.only(left: 8),
+  child: DropdownButton<String>(
+    value: visibility,
+    menuWidth: 220,
+    // メニュー背景
+    dropdownColor: Colors.white,
 
+    // 下線を表示
+    underline: Container(
+      height: 1,
+      color: Colors.grey.shade400,
+    ),
+
+    // フォーカス時の色
+    focusColor: Colors.transparent,
+
+    borderRadius: BorderRadius.circular(10),
+
+    icon: const Icon(
+      Icons.arrow_drop_down,
+      color: Colors.grey,
+    ),
+
+    // 選択肢
+    items: visibilityLabels.entries.map((e) {
+      final isSelected = visibility == e.key;
+
+      return DropdownMenuItem<String>(
+        value: e.key,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFFEAF4FF)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                _visibilityIcon(e.key),
+                color: isSelected
+                    ? Colors.blue
+                    : Colors.grey,
+                size: 21,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  e.value,
+                  style: TextStyle(
+                    color: isSelected
+                        ? const Color(0xFF267BCB)
+                        : Colors.black,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                const Icon(
+                  Icons.check,
+                  color: Color(0xFF267BCB),
+                  size: 20,
+                ),
+            ],
+          ),
+        ),
+      );
+    }).toList(),
+
+    // 選択後の表示
+    selectedItemBuilder: (context) {
+      return visibilityLabels.entries.map((e) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _visibilityIcon(e.key),
+              color: Colors.blue,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              e.value,
+              style: const TextStyle(
+                color: Colors.black,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        );
+      }).toList();
+    },
+
+    onChanged: (value) {
+      if (value != null) {
+        setState(() {
+          visibility = value;
+        });
+      }
+    },
+  ),
+),
+),
             const SizedBox(height: 20),
           
 
@@ -379,8 +517,10 @@ Row(
                         minLines: 3,
                         maxLines: null,
                         textAlignVertical: TextAlignVertical.top,
+                        //入力前に表示される例文
                         decoration: const InputDecoration(
                           hintText: '今何をしていますか？',
+                          hintStyle: TextStyle(color:Color(0xFFBDBDBD),),
                           border: InputBorder.none,
                         ),
                       ),
@@ -391,6 +531,9 @@ Row(
                       alignment: Alignment.bottomLeft,
                       child: OutlinedButton.icon(
                         onPressed: addHashtag,
+                        style: OutlinedButton.styleFrom(
+                          overlayColor: Colors.blue.withValues(alpha: 0.2),
+                        ),
                         icon: const Icon(
                           Icons.add,
                           color: Colors.blue,
@@ -429,6 +572,9 @@ Container(
         height: 55,
         child: OutlinedButton.icon(
           onPressed: addImage,
+          style: OutlinedButton.styleFrom(
+            overlayColor: Colors.blue.withValues(alpha: 0.2),
+          ),
           icon: const Icon(
             Icons.add_photo_alternate,
             color: Colors.blue,
@@ -523,6 +669,9 @@ Container(
         height: 55,
         child: OutlinedButton.icon(
           onPressed: addAudio,
+          style: OutlinedButton.styleFrom(
+            overlayColor: Colors.blue.withValues(alpha: 0.2),
+          ),
           icon: const Icon(
             Icons.mic,
             color: Colors.blue,
