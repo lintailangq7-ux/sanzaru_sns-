@@ -23,11 +23,16 @@ class _ProfilePageState extends State<ProfilePage> {
   String profileMessage = '🐵 言わ猿 文字が見えません';
   String postText = '～～～～～～～～～～～～～～～～';
 
+  // スライドメニュー
+  double slideOffset = 0;
+  bool isDragging = false;
+
   // 画像選択
   Future<Uint8List?> pickImage() async {
     final image = await picker.pickImage(
       source: ImageSource.gallery,
     );
+
     return image == null ? null : await image.readAsBytes();
   }
 
@@ -78,7 +83,7 @@ class _ProfilePageState extends State<ProfilePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             GestureDetector(
-              onTap: changeProfileImage,
+              onTap: () => changeProfileImage(),
               child: Column(
                 children: [
                   avatar(70),
@@ -99,14 +104,17 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
+            onPressed: () {
+              controller.dispose();
+              Navigator.pop(dialogContext);
+            },
             child: const Text('キャンセル'),
           ),
           TextButton(
             onPressed: () {
               setState(() => accountName = controller.text);
-              Navigator.pop(dialogContext);
               controller.dispose();
+              Navigator.pop(dialogContext);
             },
             child: const Text('保存'),
           ),
@@ -135,46 +143,53 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
-// 投稿削除
-void deletePost() {
-  setState(() {
-    postText = '';
-    postImage = null;
-  });
-}
-// 投稿編集
-void editPost() {
-  final controller = TextEditingController(text: postText);
 
-  showDialog(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('投稿編集'),
-      content: TextField(
-        controller: controller,
-        maxLines: 5,
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
+  // 投稿削除
+  void deletePost() {
+    setState(() {
+      postText = '';
+      postImage = null;
+    });
+  }
+
+  // 投稿編集
+  void editPost() {
+    final controller = TextEditingController(text: postText);
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('投稿編集'),
+        content: TextField(
+          controller: controller,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              controller.dispose();
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('キャンセル'),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                postText = controller.text;
+              });
+              controller.dispose();
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('保存'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('キャンセル'),
-        ),
-        TextButton(
-          onPressed: () {
-            setState(() {
-              postText = controller.text;
-            });
-            Navigator.pop(dialogContext);
-          },
-          child: const Text('保存'),
-        ),
-      ],
-    ),
-  );
-}
+    );
+  }
+
   // 投稿欄
   Widget postWidget() {
     if (postText.isEmpty && postImage == null) {
@@ -195,7 +210,8 @@ void editPost() {
               if (postText.isNotEmpty)
                 Text(postText, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 15),
-              postImageWidget(),
+              if (postImage != null || postText.isNotEmpty)
+                postImageWidget(),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -229,7 +245,6 @@ void editPost() {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 戻るボタン
           Align(
             alignment: Alignment.centerLeft,
             child: IconButton(
@@ -312,12 +327,107 @@ void editPost() {
     );
   }
 
+  // 左側のスライドメニュー
+  Widget menuContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 25),
+
+        // プロフィール
+        ListTile(
+          leading: const Icon(Icons.person_outline, size: 30),
+          title: const Text('プロフィール'),
+          onTap: closeMenu,
+        ),
+
+        // 履歴
+        ListTile(
+          leading: const Icon(Icons.bookmark_border, size: 30),
+          title: const Text('履歴'),
+          onTap: () {
+            closeMenu();
+            debugPrint('履歴をクリック');
+          },
+        ),
+
+        const Spacer(),
+
+        // アカウント情報
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              avatar(40),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profileMessage,
+                      style: const TextStyle(fontSize: 10),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      accountName,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  debugPrint('ログアウト');
+                },
+                child: const Text(
+                  'ログアウト',
+                  style: TextStyle(fontSize: 10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // メニューを閉じる
+  void closeMenu() {
+    setState(() {
+      slideOffset = 0;
+    });
+  }
+
+  // スライド開始・終了
+  void startDrag(DragStartDetails details) {
+    isDragging = true;
+  }
+
+  void updateDrag(DragUpdateDetails details, double menuWidth) {
+    setState(() {
+      slideOffset = (slideOffset + details.delta.dx)
+          .clamp(0.0, menuWidth);
+    });
+  }
+
+  void endDrag(DragEndDetails details, double menuWidth) {
+    final velocity = details.primaryVelocity ?? 0;
+
+    setState(() {
+      isDragging = false;
+
+      if (velocity > 500 || slideOffset > menuWidth * 0.35) {
+        slideOffset = menuWidth;
+      } else {
+        slideOffset = 0;
+      }
+    });
+  }
+
   // 下部メニュー
-  Widget bottomItem(
-    IconData icon,
-    String text, {
-    bool selected = false,
-  }) {
+  Widget bottomItem(IconData icon, String text,
+      {bool selected = false}) {
     return Expanded(
       child: InkWell(
         onTap: () => debugPrint('$text をクリック'),
@@ -350,12 +460,100 @@ void editPost() {
     return Scaffold(
       backgroundColor: Colors.white,
 
-      // プロフィール表示
       body: SafeArea(
-        child: profileContent(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // スマホだけスライド機能を有効にする
+            final isSmartphone = constraints.maxWidth < 600;
+
+            // メニューの幅
+            final menuWidth = constraints.maxWidth * 0.65;
+
+            // PC・タブレットではスライドしない
+            final offset = isSmartphone ? slideOffset : 0.0;
+
+            return ClipRect(
+              child: Stack(
+                children: [
+                  // 左側メニュー
+                  if (isSmartphone)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: menuWidth,
+                      child: Container(
+                        color: Colors.white,
+                        child: menuContent(),
+                      ),
+                    ),
+
+                  // プロフィール画面
+                  AnimatedSlide(
+                    offset: Offset(
+                      constraints.maxWidth == 0
+                          ? 0
+                          : offset / constraints.maxWidth,
+                      0,
+                    ),
+                    duration: isDragging
+                        ? Duration.zero
+                        : const Duration(milliseconds: 250),
+                    child: GestureDetector(
+                      onHorizontalDragStart:
+                          isSmartphone ? startDrag : null,
+                      onHorizontalDragUpdate: isSmartphone
+                          ? (details) => updateDrag(
+                                details,
+                                menuWidth,
+                              )
+                          : null,
+                      onHorizontalDragEnd: isSmartphone
+                          ? (details) => endDrag(
+                                details,
+                                menuWidth,
+                              )
+                          : null,
+                      child: SizedBox(
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
+                        child: Material(
+                          color: Colors.white,
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: profileContent(),
+                              ),
+
+                              // 投稿追加ボタン
+                              Positioned(
+                                right: 16,
+                                bottom: 16,
+                                child: FloatingActionButton(
+                                  mini: true,
+                                  backgroundColor: Colors.cyan,
+                                  onPressed: changePostImage,
+                                  child: const Icon(
+                                    Icons.add,
+                                    color: Colors.yellow,
+                                    size: 35,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
 
-      // 画面下部メニュー
+      // 下部メニューは固定
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
@@ -380,18 +578,6 @@ void editPost() {
               ),
             ],
           ),
-        ),
-      ),
-
-      // 投稿追加ボタン
-      floatingActionButton: FloatingActionButton(
-        mini: true,
-        backgroundColor: Colors.cyan,
-        onPressed: changePostImage,
-        child: const Icon(
-          Icons.add,
-          color: Colors.yellow,
-          size: 35,
         ),
       ),
     );
