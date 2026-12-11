@@ -292,6 +292,7 @@ Widget profileContent(user, posts) {
                     ),
                   ),
                 ],
+
               ),
 
               if (bio.isNotEmpty) ...[

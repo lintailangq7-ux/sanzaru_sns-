@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'register.dart';
+import 'pass_word_lost.dart';   // ← 追加
 import '../api_client.dart';
 import 'home_page.dart';
 
@@ -271,7 +272,25 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: 20),
 
                               // パスワードを忘れた方
-                              link('パスワードを忘れた方'),
+                              // パスワードを忘れた方
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const ForgotPasswordPage(),
+                                    ),
+                                  );
+                                },
+                                child: const Text(
+                                  'パスワードを忘れた方',
+                                  style: TextStyle(
+                                    color: Color(0xFF5799ED),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
 
                               const SizedBox(height: 13),
 
