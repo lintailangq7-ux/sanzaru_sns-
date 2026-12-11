@@ -365,12 +365,12 @@ void _snack(String text) {
             icon: const Icon(Icons.arrow_back, size: 30),
           ),
 
-          Row(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
                 height: 160,
-                width: double.infinity,
+                width: 600,
                 child: bgPath != null && bgPath.isNotEmpty
                     ? Image.network(
                       '$baseUrl/media/backgrounds/$bgPath',
