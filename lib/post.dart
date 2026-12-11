@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:srusns_frontend/pages/home_page.dart';
+import 'media_config.dart';
 import 'package:srusns_frontend/Search.Dart' as search;
 class PostData{
   final String text;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:audioplayers/audioplayers.dart';
+import '../media_config.dart';
 import 'dart:typed_data';
 import '../Search.Dart' as search;
 import 'home_page.dart';   
@@ -92,11 +93,9 @@ class Post {
   }
 }
 class PostPage extends StatefulWidget {
-  const PostPage({super.key});
+  final Map<String, dynamic>? postToEdit; 
+  const PostPage({super.key, this.postToEdit});
   
- 
-
-
   @override
   State<PostPage> createState() => _PostPageState();
 
@@ -113,6 +112,9 @@ class PostPage extends StatefulWidget {
 
   bool _isPosting = false;
   String? _errorMessage;
+
+  List<Map<String, dynamic>> existingMedia = [];
+  List<String> removedMediaFileNames = [];
   
    // テキスト入力
   final TextEditingController postController =
@@ -130,7 +132,28 @@ final AudioPlayer audioPlayer = AudioPlayer();
 int? playingAudioIndex;
 bool isPlaying = false;
 
+bool get isEditing => widget.postToEdit != null;
 
+@override
+void initState() {
+  super.initState();
+
+  // 編集モードの場合、初期値を入れる
+  if (isEditing) {
+    final post = widget.postToEdit!;
+    postController.text = (post['content'] ?? post['text'] ?? '').toString();
+    visibility = (post['visibility'] ?? 'public').toString();
+
+    // 既存メディアを取り出す
+    final mediaList = post['media'];
+    if (mediaList is List) {
+      existingMedia = mediaList
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    }
+  }
+}
 
  // ハッシュタグ追加
   void addHashtag() {
@@ -327,8 +350,10 @@ IconData _visibilityIcon(String value) {
           },
           ),
           
-        title: const Text('投稿作成',style: TextStyle(color:Colors.black),
-        ),
+          title:  Text(  
+            isEditing ? '投稿編集' : '投稿作成',
+            style: const TextStyle(color: Colors.black),
+          ),
         iconTheme: const IconThemeData(color: Colors.black),
       
 
@@ -554,7 +579,6 @@ Theme(
 
             // 画像追加エリア
             const SizedBox(height: 15),
-           
 Container(
   width: double.infinity,
   margin: const EdgeInsets.symmetric(horizontal: 5),
@@ -566,36 +590,93 @@ Container(
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      // 画像追加ボタン
+      // 追加ボタン
       SizedBox(
         width: double.infinity,
         height: 55,
         child: OutlinedButton.icon(
-          onPressed: addImage,
+          onPressed: () {
+            final totalImages = existingMedia.where((m) => m['type'] == 'image').length + selectedImages.length;
+            if (totalImages >= 4) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('画像は4枚までです')),
+              );
+              return;
+            }
+            addImage();
+          },
           style: OutlinedButton.styleFrom(
             overlayColor: Colors.blue.withValues(alpha: 0.2),
           ),
-          icon: const Icon(
-            Icons.add_photo_alternate,
-            color: Colors.blue,
-          ),
-          label: const Text(
-            '画像を追加',
-            style: TextStyle(color: Colors.blue),
-          ),
+          icon: const Icon(Icons.add_photo_alternate, color: Colors.blue),
+          label: const Text('画像を追加', style: TextStyle(color: Colors.blue)),
         ),
       ),
 
-      // 選択した画像の表示
+      // ===== 既存画像 =====
+      if (existingMedia.any((m) => m['type'] == 'image')) ...[
+        const SizedBox(height: 12),
+        const Text('現在の画像', style: TextStyle(fontSize: 13, color: Colors.grey)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: existingMedia
+              .where((m) => m['type'] == 'image')
+              .map((img) {
+            final fileName = img['fileName']?.toString() ?? '';
+            final mediaId = img['id'];
+            return Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                   mediaUrlOf(img, mediaId),
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 100,
+                      height: 100,
+                      color: Colors.grey.shade300,
+                      child: const Icon(Icons.broken_image),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        existingMedia.remove(img);
+                        removedMediaFileNames.add(fileName);
+                      });
+                    },
+                    child: const CircleAvatar(
+                      radius: 12,
+                      backgroundColor: Colors.black54,
+                      child: Icon(Icons.close, size: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }).toList(),
+        ),
+      ],
+
+      // ===== 新規選択した画像 =====
       if (selectedImages.isNotEmpty) ...[
         const SizedBox(height: 12),
+        const Text('追加する画像', style: TextStyle(fontSize: 13, color: Colors.grey)),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: selectedImages.asMap().entries.map((entry) {
             final index = entry.key;
             final image = entry.value;
-
             return Stack(
               children: [
                 FutureBuilder(
@@ -612,18 +693,13 @@ Container(
                         ),
                       );
                     }
-
                     return const SizedBox(
                       width: 100,
                       height: 100,
-                      child: Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      child: Center(child: CircularProgressIndicator()),
                     );
                   },
                 ),
-
-                // 画像削除
                 Positioned(
                   top: 2,
                   right: 2,
@@ -632,11 +708,7 @@ Container(
                     child: const CircleAvatar(
                       radius: 12,
                       backgroundColor: Colors.black54,
-                      child: Icon(
-                        Icons.close,
-                        size: 16,
-                        color: Colors.white,
-                      ),
+                      child: Icon(Icons.close, size: 16, color: Colors.white),
                     ),
                   ),
                 ),
@@ -683,52 +755,114 @@ Container(
         ),
       ),
 
-      // 選択した音声の表示
-      ...selectedAudios.asMap().entries.map((entry) {
-        final index = entry.key;
-        final audio = entry.value;
+            // ===== 既存音声 =====
+      if (existingMedia.any((m) => m['type'] == 'audio')) ...[
+        const SizedBox(height: 12),
+        const Text('現在の音声', style: TextStyle(fontSize: 13, color: Colors.grey)),
+        const SizedBox(height: 8),
+        ...existingMedia
+            .where((audio) => audio['type'] == 'audio')
+            .toList()
+            .asMap()
+            .entries
+           .map((e) {
+          final index = e.key;
+          final audio = e.value;
+          final fileName = audio['fileName']?.toString() ?? '';
+          final mediaId = audio['id'];
+ // ✅ ここ！
 
-        return Container(
-          margin: const EdgeInsets.only(top: 10),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              // 再生・一時停止
-              IconButton(
-                onPressed: () => toggleAudio(index),
-                icon: Icon(
-                  playingAudioIndex == index && isPlaying
-                      ? Icons.pause_circle
-                      : Icons.play_circle,
-                  color: Colors.blue,
-                  size: 30,
+            return Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    mediaUrlOf(audio, mediaId),
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 100,
+                      height: 100,
+                      color: Colors.grey.shade300,
+                      child: const Icon(Icons.broken_image),
+                    ),
+                  ),
                 ),
-              ),
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        existingMedia.remove(audio);
+                        removedMediaFileNames.add(fileName);
+                      });
+                    },
+                    child: const CircleAvatar(
+                      radius: 12,
+                      backgroundColor: Colors.black54,
+                      child: Icon(Icons.close, size: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }).toList(),
+        
+      ],
 
-              // 音声ファイル名
-              Expanded(
-                child: Text(
-                  audio.name,
-                  overflow: TextOverflow.ellipsis,
+      // ===== 新規選択した音声 =====
+      if (selectedImages.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        const Text('追加する音声', style: TextStyle(fontSize: 13, color: Colors.grey)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: selectedImages.asMap().entries.map((entry) {
+            final index = entry.key;
+            final image = entry.value;
+            return Stack(
+              children: [
+                FutureBuilder(
+                  future: image.readAsBytes(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.memory(
+                          snapshot.data!,
+                          width: 100,
+                          height: 100,
+                          fit: BoxFit.cover,
+                        ),
+                      );
+                    }
+                    return const SizedBox(
+                      width: 100,
+                      height: 100,
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  },
                 ),
-              ),
-
-              // 削除
-              IconButton(
-                onPressed: () => removeAudio(index),
-                icon: const Icon(
-                  Icons.close,
-                  color: Colors.grey,
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: GestureDetector(
+                    onTap: () => removeImage(index),
+                    child: const CircleAvatar(
+                      radius: 12,
+                      backgroundColor: Colors.black54,
+                      child: Icon(Icons.close, size: 16, color: Colors.white),
+                    ),
+                  ),
                 ),
-               ),
-            ],
-          ),
-        );
-       }),
+              ],
+            );
+          }).toList(),
+        ),
+      ],
     ],
   ),
 ),
@@ -746,62 +880,73 @@ bottomNavigationBar: SafeArea(
         width: 200,
         height: 45,
         child: ElevatedButton(
-          onPressed: _isPosting ? null : () async {
-        
-  if(postController.text.trim().isEmpty &&
-      selectedImages.isEmpty &&
-      selectedAudios.isEmpty){
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('投稿内容を入力してください')),
-    );
-    return;
-  }
+          onPressed: _isPosting
+    ? null
+    : () async {
+        if (postController.text.trim().isEmpty &&
+            selectedImages.isEmpty &&
+            selectedAudios.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('投稿内容を入力してください')),
+          );
+          return;
+        }
 
-  setState(() {
-    _isPosting = true;
-    _errorMessage = null;
-  });
+        setState(() {
+          _isPosting = true;
+          _errorMessage = null;
+        });
 
-  try {
-        // 画像・音声を全部読み込む
-    final images = <UploadFile>[];
-    for (final x in selectedImages) {
-      images.add(UploadFile(await x.readAsBytes(), x.name));
-    }
-    final audios = <UploadFile>[];
-    for (final a in selectedAudios) {
-      audios.add(UploadFile(await a.readAsBytes(), a.name));
-    }
+        try {
+          final images = <UploadFile>[];
+          for (final x in selectedImages) {
+            images.add(UploadFile(await x.readAsBytes(), x.name));
+          }
+          final audios = <UploadFile>[];
+          for (final a in selectedAudios) {
+            audios.add(UploadFile(await a.readAsBytes(), a.name));
+          }
 
-    // サーバーに送信(指紋はサーバーが計算して保存する)
-final newId = await ApiClient.createPost(
-      body: postController.text.trim(),
-      visibility: visibility,
-      images: images,
-      audios: audios,
-    );
+          if (isEditing) {
+            // ========== 編集 ==========
+            final id = (widget.postToEdit!['id'] as num).toInt();
+            await ApiClient.editPost(
+              id,
+              postController.text.trim(),
+              // 必要なら visibility や media も渡せるように ApiClient を拡張
+            );
+          } else {
+            // ========== 新規作成 ==========
+            await ApiClient.createPost(
+              body: postController.text.trim(),
+              visibility: visibility,
+              images: images,
+              audios: audios,
+            );
+          }
 
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context); // 閉じる前に取っておく
-    Navigator.pop(context, newId); // できた投稿のid を、ホームに返す
-    messenger.showSnackBar(
-      const SnackBar(content: Text('投稿しました！')),
-    );
-  } on ApiException catch (e) {
-    setState(() => _errorMessage = e.message);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(e.message)),
-    );
-  } catch (e) {
-    setState(() => _errorMessage = '通信エラーが発生しました');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('通信エラーが発生しました')),
-    );
-  } finally {
-    if (mounted) setState(() => _isPosting = false);
-  }
-
-          },
+          if (!mounted) return;
+          final messenger = ScaffoldMessenger.of(context);
+          Navigator.pop(context, true); // 成功したことを返す
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(isEditing ? '投稿を編集しました' : '投稿しました！'),
+            ),
+          );
+        } on ApiException catch (e) {
+          setState(() => _errorMessage = e.message);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.message)),
+          );
+        } catch (e) {
+          setState(() => _errorMessage = '通信エラーが発生しました');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('通信エラーが発生しました')),
+          );
+        } finally {
+          if (mounted) setState(() => _isPosting = false);
+        }
+      },
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.blue,
             foregroundColor: Colors.black,
@@ -810,8 +955,8 @@ final newId = await ApiClient.createPost(
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          child: const Text(
-            '投稿する',
+          child: Text(
+            isEditing ? '編集する':'投稿する',
             style: TextStyle(
               color: Colors.white,
               fontSize: 15,
