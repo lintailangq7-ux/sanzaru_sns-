@@ -472,4 +472,15 @@ class ApiClient {
   currentUser = data['user'] as Map<String, dynamic>;
   return currentUser!;
 }
+  // パスワード再設定メールを送る
+static Future<void> sendResetMail(String email) async {
+  final res = await http.post(
+    Uri.parse('$baseUrl/api/password'),
+    body: {'email': email},
+  );
+  print('status=${res.statusCode} body=${res.body}');   // ← 確認用
+  if (res.statusCode != 200) {
+    throw ApiException('メールの送信に失敗しました (${res.statusCode})');
+  }
+}
 }
