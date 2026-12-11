@@ -206,45 +206,78 @@ Future<void> editProfile() async {
   }
 
 
-// 投稿削除
-void deletePost() {
-  setState(() {
-    //あとで追加
-  });
-}
-// 投稿編集
-void editPost() {
-  final controller = TextEditingController(text: postText);
+void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
 
-  showDialog(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('投稿編集'),
-      content: TextField(
-        controller: controller,
-        maxLines: 5,
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
+// 投稿の本文を編集する
+  Future<void> _editPost(Map<String, dynamic> post) async {
+    final id = (post['id'] as num).toInt();
+    final controller = TextEditingController(text: (post['content'] ?? '').toString());
+    final newBody = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('投稿編集'),
+        content: TextField(
+          controller: controller,
+          maxLines: 5,
+          maxLength: 400,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('キャンセル'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('保存'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('キャンセル'),
-        ),
-        TextButton(
-          onPressed: () {
-            setState(() {
-              postText = controller.text;
-            });
-            Navigator.pop(dialogContext);
-          },
-          child: const Text('保存'),
-        ),
-      ],
-    ),
-  );
-}
+    );
+    if (newBody == null) return; // キャンセル
+    try {
+      await ApiClient.editPost(id, newBody);
+      _snack('投稿を編集しました');
+      _reload();
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  // 投稿を削除する(確認してから)
+  Future<void> _deletePost(Map<String, dynamic> post) async {
+    final id = (post['id'] as num).toInt();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('投稿を削除しますか?'),
+        content: const Text('削除した投稿は、元に戻せません。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('キャンセル'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('削除', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ApiClient.deletePost(id);
+      _snack('投稿を削除しました');
+      _reload();
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
   // 投稿欄
   Widget postWidget(Map<String, dynamic> user, List<Map<String, dynamic>> posts) {
 
@@ -261,7 +294,7 @@ void editPost() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
+        
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,29 +309,31 @@ void editPost() {
                   ...posts.map(
                     (p) => Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      child: PostCard(post: p),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          PostCard(post: p),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton(
+                                  onPressed: () => _deletePost(p),
+                                  child: const Text('削除', style: TextStyle(color: Colors.red)),
+                                ),
+                                TextButton(
+                                  onPressed: () => _editPost(p), // ← p を渡す！
+                                  child: const Text('編集', style: TextStyle(color: Colors.black)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                     ),
                   ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: deletePost,
-                    child: const Text(
-                      '削除',
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: editPost,
-                    child: const Text(
-                      '編集',
-                      style: TextStyle(color: Colors.black),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
           ),
         ),
       ],
@@ -307,9 +342,22 @@ void editPost() {
 
   // 中央プロフィール欄
   Widget profileContent(user, posts) {
+
+    final type = user['type']?.toString();
+    final bio = (user['bio'] ?? '').toString();
+    final iconPath = user['iconPath']?.toString();
+    final bgPath = user['backgroundPath']?.toString();
+
+
+    
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
+
+
+
+        
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           IconButton(
@@ -317,58 +365,105 @@ void editPost() {
             icon: const Icon(Icons.arrow_back, size: 30),
           ),
 
-          Row(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    child: avatar(70, user),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(accountName, style: const TextStyle(fontSize: 12)),
-                ],
+              SizedBox(
+                height: 160,
+                width: 600,
+                child: bgPath != null && bgPath.isNotEmpty
+                    ? Image.network(
+                      '$baseUrl/media/backgrounds/$bgPath',
+                       fit: BoxFit.cover,
+                       errorBuilder: (context, error, stackTrace) {
+                         return Container(color: const Color(0xFFE8F5E9));
+                       },
+                      )
+                    : Container(color: const Color(0xFFE8F5E9)),
               ),
-              const Spacer(),
-              OutlinedButton(
-                onPressed: editProfile,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black, width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
+
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(0, -40), // 背景に重ねて上に出す
+                          child: UserAvatar(
+                            userId: (user['id'] as num?)?.toInt(),
+                            iconName: iconPath,
+                            radius: 36,
+                          ),
+                        ),
+                    
+                        const SizedBox(height: 5),
+                        Expanded(
+                          child: Column(
+                           crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                (user['displayName'] ?? '').toString(),
+                                style: const TextStyle(
+                                    fontSize: 20, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('${monkeyEmoji(type)} ${monkeyLabel(type)}')
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        OutlinedButton(
+                          onPressed: editProfile,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            side: const BorderSide(color: Colors.black, width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                          )     ,
+                          child: const Text(
+                            'プロフィール編集',
+                            style: TextStyle(fontSize: 12),
+                         ),
+                        ),
+                      ],
+                    ),
+                    if (bio.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(bio),
+                    ],
+
+                    const SizedBox(height: 12),
+                    Text(profileMessage, style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 15),
+
+                    Row(
+                      children: [
+                        Text('${_count(user, 'followingCount')} フォロー中', style: TextStyle(fontSize: 12)),
+                        SizedBox(width: 15),
+                        Text('${_count(user, 'followerCount')} フォロワー', style: TextStyle(fontSize: 12)),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+                    const Text('ポスト', style: TextStyle(fontSize: 12)),
+                    const SizedBox(height: 15),
+                    const Divider(thickness: 1, color: Colors.grey),
+                      const SizedBox(height: 15),
+
+                    postWidget(user, posts),
+                  ],
+
+                  
                 ),
-                child: const Text(
-                  'プロフィール編集',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
+              ),   
             ],
           ),
-
-          const SizedBox(height: 12),
-          Text(profileMessage, style: const TextStyle(fontSize: 12)),
-          const SizedBox(height: 15),
-
-          const Row(
-            children: [
-              Text('0 フォロー中', style: TextStyle(fontSize: 12)),
-              SizedBox(width: 15),
-              Text('0 フォロワー', style: TextStyle(fontSize: 12)),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-          const Text('ポスト', style: TextStyle(fontSize: 12)),
-          const SizedBox(height: 15),
-          const Divider(thickness: 1, color: Colors.grey),
-          const SizedBox(height: 15),
-
-          postWidget(user, posts),
         ],
-      ),
+      )
     );
   }
 

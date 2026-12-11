@@ -53,6 +53,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   late TextEditingController _bioController;
 
   DateTime? _birthday;
+  bool _isBirthdayPickerOpen = false;
 
   Uint8List? _iconImage;
   Uint8List? _backgroundImage;
@@ -129,6 +130,10 @@ Widget bottomIcon(IconData icon, double size, String name) {
 
   // 生年月日選択
   Future<void> _selectBirthday() async {
+    setState(() {
+      _isBirthdayPickerOpen = true;
+    });
+
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _birthday ?? DateTime(2000, 1, 1),
@@ -146,11 +151,17 @@ Widget bottomIcon(IconData icon, double size, String name) {
       },
     );
 
+    if(!mounted) return;
+    setState(() {
+      _isBirthdayPickerOpen = false;
+    
+
     if (picked != null) {
-      setState(() {
+      
         _birthday = picked;
-      });
+      
     }
+    });
   }
 
   // 生年月日の表示
@@ -263,6 +274,9 @@ if (ApiClient.currentUser != null) {
                  
 
                     _buildHeader(),
+
+                    const SizedBox(height: 20),
+
                     _buildNameField(),
                     _buildBioField(),
                     _buildBirthdayField(),
@@ -288,7 +302,7 @@ if (ApiClient.currentUser != null) {
               child: ElevatedButton(
                 onPressed: _saveProfile,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF267BCB),
+                  backgroundColor: Colors.blue,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -312,9 +326,9 @@ if (ApiClient.currentUser != null) {
                 },
                 style: OutlinedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF267BCB),
+                  foregroundColor: Colors.blue,
                   side: const BorderSide(
-                    color: Color(0xFF267BCB),
+                    color: Colors.blue,
                     width: 1.5,
                   ),
                 ),
@@ -384,7 +398,7 @@ if (ApiClient.currentUser != null) {
     debugPrint('背景画像URL: $baseUrl/media/backgrounds/$backgroundPath');
 
     return SizedBox(
-      height: 230,
+      height: 300,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -393,7 +407,7 @@ Positioned(
   top: 0,
   left: 0,
   right: 0,
-  height: 200,
+  height: 250,
   child: Stack(
     children: [
       // 背景画像（枠全体をタップして変更）
@@ -402,7 +416,7 @@ Positioned(
           onTap: () => _pickImage(false),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
+              color: const Color(0xFFEFF7FF),
               border: Border.all(
                 color: Colors.black,
                 width: 1,
@@ -427,14 +441,14 @@ Positioned(
                           return const Icon(
                             Icons.camera_alt,
                             size: 75,
-                            color: Color(0xFF81C784),
+                            color: Color(0xFF64A9E8),
                           );
                         },
                       )
                     : const Icon(
                         Icons.camera_alt,
                         size: 75,
-                        color: Color(0xFF81C784),
+                        color: Color(0xFF64A9E8),
                       ),
           ),
         ),
@@ -466,19 +480,19 @@ Positioned(
           
 // プロフィールアイコン
 Positioned(
-  top: 160,
+  top: 190,
   left: 10,
   child: Stack(
     clipBehavior: Clip.none,
     children: [
-      // プロフィール画像（全体をタップして変更）
+      // プロフィール画像
       GestureDetector(
         onTap: () => _pickImage(true),
         child: Container(
-          width: 80,
-          height: 80,
+          width: 100,
+          height: 100,
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F5E9),
+            color: const Color(0xFFDCEEFF),
             shape: BoxShape.circle,
             border: Border.all(
               color: const Color(0xFF757575),
@@ -489,29 +503,29 @@ Positioned(
             child: _iconImage != null
                 ? Image.memory(
                     _iconImage!,
-                    width: 80,
-                    height: 80,
+                    width: 100,
+                    height: 100,
                     fit: BoxFit.cover,
                   )
                 : (iconPath != null && iconPath.isNotEmpty)
                     ? Image.network(
                         '$baseUrl/media/icons/$iconPath',
-                        width: 80,
-                        height: 80,
+                        width: 100,
+                        height: 100,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           debugPrint('アイコン読み込み失敗：$error');
                           return const Icon(
                             Icons.person,
                             size: 45,
-                            color: Color(0xFF81C784),
+                            color: Color(0xFF267BCB),
                           );
                         },
                       )
                     : const Icon(
                         Icons.person,
-                        size: 45,
-                        color: Color(0xFF81C784),
+                        size: 55,
+                        color: Color(0xFF267BCB),
                       ),
           ),
         ),
@@ -519,24 +533,21 @@ Positioned(
 
       // 右下のカメラボタン
       Positioned(
-        right: -4,
-        bottom: -4,
-        child: GestureDetector(
-          onTap: () => _pickImage(true),
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.grey.shade300,
-                width: 1,
+        right: 0,
+        bottom: 0,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => _pickImage(true),
+            child: const Padding(
+              padding: EdgeInsets.all(10),
+              child: Icon(
+                Icons.camera_alt,
+                color: Colors.black,
+                size: 20,
               ),
-            ),
-            child: const Icon(
-              Icons.camera_alt,
-              color: Colors.black,
-              size: 16,
             ),
           ),
         ),
@@ -544,7 +555,6 @@ Positioned(
     ],
   ),
 ),
-
         ],
       ),
     );
@@ -659,7 +669,7 @@ Positioned(
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(
-                    color: Color(0xFFFFB7D5F0),
+                    color: Color(0xFFB7D5F0),
                   ),
                 ),
                 //入力中
@@ -707,13 +717,15 @@ Positioned(
                   horizontal: 10,
                   vertical: 10,
                 ),
-                decoration: BoxDecoration(
-                  border:Border.all(
-                    color: const Color(0xFFB7D5F0),//生年月日選択の枠線
-                    width: 1.5
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                ),
+          decoration: BoxDecoration(
+            border: Border.all(
+            color: _isBirthdayPickerOpen
+            ? const Color(0xFF267BCB)
+            : const Color(0xFFB7D5F0),
+             width: _isBirthdayPickerOpen ? 1.5 : 1.0,
+             ),
+          borderRadius: BorderRadius.circular(8),
+          ),
                 child: Row(
                   children: [
                     Text(_birthdayText()),
@@ -722,7 +734,7 @@ Positioned(
 
                     const Icon(
                       Icons.calendar_month,
-                      color: const Color(0xFF267BCB),//カレンダーアイコン
+                      color:  Color(0xFF267BCB),//カレンダーアイコン
                     ),
                   ],
                 ),

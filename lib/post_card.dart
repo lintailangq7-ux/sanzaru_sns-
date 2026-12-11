@@ -131,27 +131,34 @@ class _PostCardState extends State<PostCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ユーザー名 + アイコン
-            Row(
-              children: [
-                InkWell(
-                  onTap: () => openUserProfile(context, postUserId),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Row(
-                    children: [
-                      UserAvatar(userId: postUserId, iconName: post['authorIcon']?.toString()),
-                      const SizedBox(width: 10),
-                      Text(
-                        userName,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(monkeyEmoji(post['authorType']?.toString())),
-                    ],
-                  ),
-                ),
-              ],
+// ユーザー名 + アイコン
+Row(
+  children: [
+    InkWell(
+      onTap: () => openUserProfile(context, postUserId),
+      borderRadius: BorderRadius.circular(20),
+      child: Row(
+        children: [
+          UserAvatar(
+            userId: postUserId,
+            iconName: post['authorIcon']?.toString(),
+            radius: 20, // ← 直径70になるように半径35で統一！
+          ),
+          const SizedBox(width: 10),
+          Text(
+            userName,
+            style: const TextStyle(
+              fontSize: 12, // ← 中央プロフィールに合わせて12に統一
+              fontWeight: FontWeight.normal, // ← 太字を解除して統一
             ),
+          ),
+          const SizedBox(width: 6),
+          Text(monkeyEmoji(post['authorType']?.toString())),
+        ],
+      ),
+    ),
+  ],
+),
 
             // 本文
             if (textHidden) ...[

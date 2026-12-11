@@ -146,9 +146,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
                 children: [
                   Text('投稿 ${_count(user, 'postCount')}'),
                   const SizedBox(width: 16),
-                  Text('フォロー中 ${_count(user, 'followingCount')}'),
+                  Text('${_count(user, 'followingCount')} フォロー中', style: TextStyle(fontSize: 12)),
                   const SizedBox(width: 16),
-                  Text('フォロワー ${_count(user, 'followerCount')}'),
+                  Text('${_count(user, 'followerCount')} フォロワー', style: TextStyle(fontSize: 12)),
                 ],
               ),
             ],
