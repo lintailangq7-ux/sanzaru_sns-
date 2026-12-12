@@ -123,8 +123,9 @@ class ApiClient {
     }
     if (res.statusCode != 201) {
       throw ApiException((data['error'] ?? '投稿に失敗しました') as String);
-    }
-    return data['id'] as int;
+    }   
+    debugPrint('投稿の返事: $data'); // id の形を確認する
+    return int.tryParse('${data['id']}') ?? 0;
   }
 
    /// 投稿を削除 (DELETE /api/posts/{id})。自分の投稿だけ
@@ -169,6 +170,33 @@ class ApiClient {
     return fallback;
   }
 
+
+static Future<void> updatePost(int id, {
+  required String body,
+  String? visibility,
+  List<int> removeMediaIds = const [],
+  List<UploadFile> images = const [],
+  List<UploadFile> audios = const [],
+}) async {
+  final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/posts/$id'));
+  if (token != null) req.headers['Authorization'] = 'Bearer $token';
+  req.fields['body'] = body;
+  if (visibility != null) req.fields['visibility'] = visibility;
+  req.fields['removeMediaIds'] = removeMediaIds.join(',');
+  for (final f in images) {
+    req.files.add(http.MultipartFile.fromBytes('images', f.bytes, filename: f.name));
+  }
+  for (final f in audios) {
+    req.files.add(http.MultipartFile.fromBytes('audios', f.bytes, filename: f.name));
+  }
+  final http.Response res;
+  try {
+    res = await http.Response.fromStream(await req.send());
+  } catch (_) {
+    throw ApiException('サーバーに接続できませんでした');
+  }
+  if (res.statusCode != 200) throw ApiException(_errorOf(res, '編集できませんでした'));
+}
   
   /// テキスト検索 (SearchServlet)  SearchMode: テキスト=1 画像=2 音声=3
   static Future<List<Map<String, dynamic>>> searchPosts(String keyword) async {
@@ -194,6 +222,8 @@ class ApiClient {
     }
     return (data as List).cast<Map<String, dynamic>>();
   }
+
+  
 
   /// 画像で検索(似た画像の投稿)
   static Future<List<Map<String, dynamic>>> searchByImage(UploadFile image) =>

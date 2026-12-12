@@ -111,6 +111,7 @@ class PostPage extends StatefulWidget {
     };
 
   bool _isPosting = false;
+  bool _visibilityChanged = false;
   String? _errorMessage;
 
   List<Map<String, dynamic>> existingMedia = [];
@@ -133,6 +134,7 @@ int? playingAudioIndex;
 bool isPlaying = false;
 
 bool get isEditing => widget.postToEdit != null;
+
 
 @override
 void initState() {
@@ -813,55 +815,28 @@ Container(
       ],
 
       // ===== 新規選択した音声 =====
-      if (selectedImages.isNotEmpty) ...[
+      if (selectedAudios.isNotEmpty) ...[
         const SizedBox(height: 12),
         const Text('追加する音声', style: TextStyle(fontSize: 13, color: Colors.grey)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: selectedImages.asMap().entries.map((entry) {
-            final index = entry.key;
-            final image = entry.value;
-            return Stack(
-              children: [
-                FutureBuilder(
-                  future: image.readAsBytes(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasData) {
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(
-                          snapshot.data!,
-                          width: 100,
-                          height: 100,
-                          fit: BoxFit.cover,
-                        ),
-                      );
-                    }
-                    return const SizedBox(
-                      width: 100,
-                      height: 100,
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  },
-                ),
-                Positioned(
-                  top: 2,
-                  right: 2,
-                  child: GestureDetector(
-                    onTap: () => removeImage(index),
-                    child: const CircleAvatar(
-                      radius: 12,
-                      backgroundColor: Colors.black54,
-                      child: Icon(Icons.close, size: 16, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }).toList(),
-        ),
+        ...selectedAudios.asMap().entries.map((entry) {
+          final index = entry.key;
+          return ListTile(
+            leading: IconButton(
+              icon: Icon(
+                playingAudioIndex == index && isPlaying
+                  ? Icons.pause_circle
+                  : Icons.play_circle,
+                color: Colors.blue,
+              ),
+              onPressed: () => toggleAudio(index),
+            ),
+            title: Text(entry.value.name, overflow: TextOverflow.ellipsis),
+            trailing: IconButton(
+              icon: const Icon(Icons.close, color: Colors.grey),
+              onPressed: () => removeAudio(index),
+            ),
+          );
+        }),
       ],
     ],
   ),
@@ -885,7 +860,7 @@ bottomNavigationBar: SafeArea(
     : () async {
         if (postController.text.trim().isEmpty &&
             selectedImages.isEmpty &&
-            selectedAudios.isEmpty) {
+            selectedAudios.isEmpty && existingMedia.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('投稿内容を入力してください')),
           );
@@ -907,17 +882,23 @@ bottomNavigationBar: SafeArea(
             audios.add(UploadFile(await a.readAsBytes(), a.name));
           }
 
+          int? newId;
           if (isEditing) {
-            // ========== 編集 ==========
-            final id = (widget.postToEdit!['id'] as num).toInt();
-            await ApiClient.editPost(
-              id,
-              postController.text.trim(),
-              // 必要なら visibility や media も渡せるように ApiClient を拡張
+            final keptIds = existingMedia.map((m) => m['id']).toSet();
+            final removeIds = ((widget.postToEdit!['media'] as List?) ?? [])
+                .where((m) => !keptIds.contains(m['id']))
+                .map((m) => (m['id'] as num).toInt())
+                .toList();
+            await ApiClient.updatePost(
+            (widget.postToEdit!['id'] as num).toInt(),
+              body: postController.text.trim(),
+              visibility: _visibilityChanged ? visibility : null,
+              removeMediaIds: removeIds,
+              images: images,
+              audios: audios,
             );
           } else {
-            // ========== 新規作成 ==========
-            await ApiClient.createPost(
+            newId = await ApiClient.createPost(
               body: postController.text.trim(),
               visibility: visibility,
               images: images,
@@ -927,7 +908,7 @@ bottomNavigationBar: SafeArea(
 
           if (!mounted) return;
           final messenger = ScaffoldMessenger.of(context);
-          Navigator.pop(context, true); // 成功したことを返す
+          Navigator.pop(context, isEditing ? true : newId);
           messenger.showSnackBar(
             SnackBar(
               content: Text(isEditing ? '投稿を編集しました' : '投稿しました！'),

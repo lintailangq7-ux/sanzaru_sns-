@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:srusns_frontend/pages/home_page.dart';
 import 'media_config.dart';
+import 'api_client.dart';
 import 'package:srusns_frontend/Search.Dart' as search;
 class PostData{
   final String text;
@@ -40,7 +41,7 @@ class PostPage extends StatefulWidget {
   //公開範囲
   class _PostPageState extends State<PostPage>{
     String visibility = '全体に公開';
-
+    bool _isPosting = false;
   void openSearchPage() {
   Navigator.push(
     context,
@@ -49,6 +50,8 @@ class PostPage extends StatefulWidget {
     ),
   );
 }
+
+ 
 
   
 
@@ -67,6 +70,58 @@ final AudioPlayer audioPlayer = AudioPlayer();
 
 int? playingAudioIndex;
 bool isPlaying = false;
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _submit() async {
+    if (postController.text.trim().isEmpty &&
+        selectedImages.isEmpty &&
+        selectedAudios.isEmpty) {
+      _snack('投稿内容を入力してください');
+      return;
+    }
+
+    setState(() => _isPosting = true);
+    int? newId;
+    try {
+      // 画像・音声を全部読み込む
+      final images = <UploadFile>[];
+      for (final x in selectedImages) {
+        images.add(UploadFile(await x.readAsBytes(), x.name));
+      }
+      final audios = <UploadFile>[];
+      for (final a in selectedAudios) {
+        audios.add(UploadFile(await a.readAsBytes(), a.name));
+      }
+
+      // サーバーに送信(送るところだけを、try で囲む)
+      newId = await ApiClient.createPost(
+        body: postController.text.trim(),
+        visibility: visibility,
+        images: images,
+        audios: audios,
+      );
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (e, st) {
+      debugPrint('投稿のエラー: $e\n$st'); // 本当の原因が、コンソールに出る
+      _snack('投稿に失敗しました: $e');
+    } finally {
+      if (mounted) setState(() => _isPosting = false);
+    }
+
+    // ここから先は、投稿に成功したときだけ(エラーは、通信エラーにならない)
+    if (newId == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context); // 閉じる前に取っておく
+    Navigator.pop(context, newId); // できた投稿のid を、ホームに返す(1回だけ)
+    messenger.showSnackBar(const SnackBar(content: Text('投稿しました！')));
+  }
+
  // ハッシュタグ追加
   void addHashtag() {
     final hashtagController = TextEditingController();
@@ -201,41 +256,17 @@ Future<void> toggleAudio(int index) async {
         ),
         iconTheme: const IconThemeData(color: Colors.black),
        
-actions: [
-  TextButton(
-    onPressed: () {
-      if (postController.text.trim().isEmpty &&
-          selectedImages.isEmpty &&
-          selectedAudios.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('投稿内容を入力してください'),
-          ),
-        );
-        return;
-      }
-
-      // 投稿データを作成
-      final newPost = PostData(
-        text: postController.text.trim(),
-        visibility: visibility,
-        images: List<XFile>.from(selectedImages),
-        audios: List<PlatformFile>.from(selectedAudios),
-        createdAt: DateTime.now(),
-      );
-
-      
-        //ホーム画面から開いた場合
-        Navigator.pop(context,newPost);
-      },
+  actions: [
+      OutlinedButton(
+        onPressed: _isPosting ? null : _submit,
     
-    child: const Text(
-      '投稿',
-      style: TextStyle(
-        color: Colors.blue,
-        fontSize: 16,
+        child: const Text(
+          '投稿',
+          style: TextStyle(
+          color: Colors.blue,
+          fontSize: 16,
+        ),
       ),
-    ),
   ),
 ],
 
