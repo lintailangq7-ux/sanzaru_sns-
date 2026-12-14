@@ -404,14 +404,9 @@ class _PostActionsState extends State<PostActions> {
             Text('$commentCount'),
           ],
         ),
-        if (showComments) ...[
+                if (showComments) ...[
           const Divider(),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else if (_error != null)
-            TextButton(onPressed: _loadComments, child: Text('$_error 再読み込み'))
-          else
-            ...comments.map(_comment),
+          // ① 入力欄(一番上)
           Row(
             children: [
               UserAvatar(
@@ -426,6 +421,14 @@ class _PostActionsState extends State<PostActions> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          // ② コメント一覧(新しい順)
+          if (_loading)
+            const Center(child: CircularProgressIndicator())
+          else if (_error != null)
+            TextButton(onPressed: _loadComments, child: Text('$_error 再読み込み'))
+          else
+            ...comments.map(_comment),
         ],
       ],
     );
