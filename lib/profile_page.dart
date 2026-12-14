@@ -177,64 +177,18 @@ Future<void> _reload() async {
 
   // 投稿編集
   Future<void> _editPost(Map<String, dynamic> post) async {
-    final id = _toInt(post['id']);
+  final result = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => PostPage(postToEdit: post),
+    ),
+  );
 
-    if (id == 0) {
-      _snack('投稿IDを取得できませんでした');
-      return;
-    }
-
-    final controller = TextEditingController(
-      text: (post['content'] ?? post['text'] ?? '').toString(),
-    );
-
-    final newBody = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('投稿編集'),
-          content: TextField(
-            controller: controller,
-            maxLines: 5,
-            decoration: const InputDecoration(
-              hintText: '投稿内容を入力してください',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('キャンセル'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, controller.text);
-              },
-              child: const Text('保存'),
-            ),
-          ],
-        );
-      },
-    );
-    
-
-    controller.dispose();
-
-    if (newBody == null) return;
-
-    try {
-      await ApiClient.editPost(id, newBody);
-      _snack('投稿を編集しました');
-      await _reload();
-    } on ApiException catch (e) {
-      _snack(e.message);
-    } catch (e) {
-      _snack('投稿の編集に失敗しました: $e');
-    }
-
+  if (result == true) {
+    _reload(); // 編集成功したら再読み込み
   }
+}
+
   // 投稿削除
   Future<void> _deletePost(Map<String, dynamic> post) async {
     final id = _toInt(post['id']);
