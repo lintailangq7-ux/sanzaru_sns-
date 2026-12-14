@@ -12,6 +12,7 @@ import '../Search.Dart' as search;
 import '../profile_page.dart' as prof;
 import '../user_avatar.dart';
 import '../main_shell.dart';
+import '../post_actions.dart';
 // ★★★★★ 追加ここから: ＃タップで検索結果画面(SearchResultPage)へ移動するため ★★★★★
 import '../search_result.dart';
 
@@ -587,12 +588,19 @@ if (textHidden) ...[
 
           const SizedBox(height: 8),
           // ★コメント: postId とコメント数を渡す(コメントはサーバーから読む)
-          PostActions(
-            postId: (post['id'] as int?) ?? 0,
-            createdAt: createdAt,
-            initialLikeCount: (post['likeCount'] as int?) ?? 0,
-            initialCommentCount: (post['replyCount'] as int?) ?? 0,
-          ),
+            PostActions(
+              postId: (post['id'] as int?) ?? 0,
+              createdAt: createdAt,
+              initialLikeCount: (post['likeCount'] as int?) ?? 0,
+              initialCommentCount: (post['replyCount'] as int?) ?? 0,
+
+              key: ValueKey(post['id']),
+              initialLiked: post['liked'] == true,
+              onLikeChanged: (liked, count) {
+                post['liked'] = liked;
+                post['likeCount'] = count;
+              },
+            )
         ],
       ),
     ),
@@ -676,254 +684,7 @@ String formatPostTime(DateTime dateTime) {
 //いいね・コメント機能
 
 
-class PostActions extends StatefulWidget {
-  final int postId;
-  final DateTime createdAt;
-  final int initialLikeCount;
-  final int initialCommentCount;
 
-  const PostActions({
-    super.key,
-    required this.postId,
-    required this.createdAt,
-    this.initialLikeCount = 0,
-    this.initialCommentCount = 0,
-  });
-
-  @override
-  State<PostActions> createState() => _PostActionsState();
-}
-
-class _PostActionsState extends State<PostActions> {
-  bool isLiked = false;
-  bool showComments = false;
-
-  late int likeCount;
-  late int commentCount;
-
-  // サーバーから取得したコメント
-  List<Map<String, dynamic>> comments = [];
-  bool _commentsLoading = false;
-  bool _sending = false;
-  String? _commentsError;
-
-  final TextEditingController commentController =
-      TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-
-    likeCount = widget.initialLikeCount;
-    commentCount = widget.initialCommentCount;
-  }
-
-  @override
-  void dispose() {
-    commentController.dispose();
-    super.dispose();
-  }
-
-  // コメント一覧を読み込む
-  Future<void> _loadComments() async {
-    setState(() {
-      _commentsLoading = true;
-      _commentsError = null;
-    });
-    try {
-      final result = await ApiClient.fetchComments(widget.postId);
-      if (!mounted) return;
-      setState(() {
-        comments = result;
-        commentCount = result.length;
-        _commentsLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _commentsError = e.toString().replaceFirst('Exception: ', '');
-        _commentsLoading = false;
-      });
-    }
-  }
-
-  // コメント追加(サーバーへ送って、一覧を読み直す)
-  Future<void> addComment() async {
-    final text = commentController.text.trim();
-
-    if (text.isEmpty || _sending) return;
-
-    setState(() => _sending = true);
-    try {
-      await ApiClient.postComment(widget.postId, text);
-      if (!mounted) return;
-      commentController.clear();
-      setState(() => _sending = false);
-      await _loadComments();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _sending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(),
-
-        // 投稿日時
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            formatPostTime(widget.createdAt),
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 12,
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        // いいね・コメント
-        Row(
-          children: [
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  isLiked = !isLiked;
-                  likeCount += isLiked ? 1 : -1;
-                });
-              },
-              icon: Icon(
-                isLiked
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: isLiked ? Colors.red : Colors.grey,
-              ),
-            ),
-
-            Text('$likeCount'),
-
-            const SizedBox(width: 20),
-
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  showComments = !showComments;
-                });
-                // 開いたときに、サーバーから読み込む
-                if (showComments) _loadComments();
-              },
-              icon: const Icon(
-                Icons.comment_outlined,
-                color: Colors.blue,
-              ),
-            ),
-
-            Text('$commentCount'),
-          ],
-        ),
-
-        // コメント欄
-        if (showComments) ...[
-          const Divider(),
-
-          if (_commentsLoading)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_commentsError != null)
-            Column(
-              children: [
-                Text(_commentsError!),
-                TextButton(
-                  onPressed: _loadComments,
-                  child: const Text('再読み込み'),
-                ),
-              ],
-            )
-          else
-            ...comments.map((comment) {
-              final userName = comment['userName']?.toString() ?? '不明';
-              final body = comment['body']?.toString() ?? '';
-              final timeAgo = comment['timeAgo']?.toString() ?? '';
-              final likes = (comment['likeCount'] as int?) ?? 0;
-              final liked = comment['liked'] == true;
-
-              return ListTile(
-                dense: true,
-                // ★変更: コメントしたユーザーのアイコンを表示
-                leading: UserAvatar(
-                  userId: (comment['userId'] as int?) ?? 0,
-                  iconName: (comment['userIcon'] ?? comment['authorIcon'])?.toString(),
-                ),
-                title: Text(
-                  userName,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('$body\n$timeAgo'),
-                isThreeLine: true,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      liked ? Icons.favorite : Icons.favorite_border,
-                      size: 16,
-                      color: liked ? Colors.red : Colors.grey,
-                    ),
-                    const SizedBox(width: 4),
-                    Text('$likes'),
-                  ],
-                ),
-              );
-            }),
-
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ★追加: 自分のアイコン
-              UserAvatar(
-                userId: ApiClient.currentUser?['id'] as int? ?? 0,
-                iconName: ApiClient.currentUser?['iconPath']?.toString(),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: commentController,
-                  maxLength: 500,
-                  decoration: const InputDecoration(
-                    hintText: 'コメントを入力...',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                    counterText: '',
-                  ),
-                ),
-              ),
-
-              IconButton(
-                onPressed: _sending ? null : addComment,
-                icon: const Icon(
-                  Icons.send,
-                  color: Colors.blue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  
-}
 
 // ✅ 音声再生用ウィジェット
 class _AudioPlayerTile extends StatefulWidget {

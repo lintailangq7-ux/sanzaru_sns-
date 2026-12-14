@@ -3,6 +3,7 @@ import 'api_client.dart';
 import 'post_card.dart';
 import 'user_avatar.dart';
 import 'search_result.dart';
+import 'follow_button.dart';
 
 /// アカウントの種類の絵文字
 String monkeyEmoji(String? type) {
@@ -110,7 +111,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Transform.translate(
                     offset: const Offset(0, -40), // 背景に重ねて上に出す
@@ -135,6 +136,16 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       ],
                     ),
                   ),
+                  // ← Expanded の外に置くと、右端に寄る
+                  if (widget.userId != ApiClient.currentUser?['id'])
+                    FollowButton(
+                      userId: widget.userId,
+                      followed: user['followed'] == true,
+                      onChanged: (followed, count) => setState(() {
+                        user['followed'] = followed;
+                        user['followerCount'] = count;
+                      }),
+                    ),
                 ],
               ),
               if (bio.isNotEmpty) ...[
