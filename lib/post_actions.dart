@@ -6,7 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'api_client.dart';
 import 'user_avatar.dart';
 import 'wav_recorder.dart';
-import 'post_card.dart' show AudioPlayerTile, formatPostTime;
+import 'post_card.dart' show AudioPlayerTile, formatPostTime, monkeyEmoji;
 
 /// いいね・コメント欄(ホームとプロフィールで共通)
 class PostActions extends StatefulWidget {
@@ -29,6 +29,19 @@ class PostActions extends StatefulWidget {
 
   @override
   State<PostActions> createState() => _PostActionsState();
+}
+
+String monkeyEmoji(String? type) {
+  switch (type) {
+    case 'mizaru':
+      return '🙈';
+    case 'iwazaru':
+      return '🙊';
+    case 'kikazaru':
+      return '🙉';
+    default:
+      return '';
+  }
 }
 
 class _PostActionsState extends State<PostActions> {
@@ -270,8 +283,16 @@ class _PostActionsState extends State<PostActions> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${c['userName'] ?? '不明'}',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Row(
+                  children: [
+                    Text(
+                      '${c['userName'] ?? '不明'}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(monkeyEmoji(c['authorType']?.toString())),
+                  ],
+                ),
                 if (body.isNotEmpty) Text(body),
                 for (var i = 0; i < media.length; i++) _media(media[i], i + 1),
                 Text('${c['timeAgo'] ?? ''}',
