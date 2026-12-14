@@ -7,6 +7,7 @@ import 'search.dart' show SearchPage; // 検索画面
 import 'profile_page.dart' show ProfilePage; // マイページ
 import 'pages/home_page.dart' show  HomePage,PostActions; // ホーム画面と同じいいね・コメント部品
 import 'media_config.dart'; // mediaUrlOf(...)(ホーム画面と同じ)
+import 'post_actions.dart';
 void main() => runApp(const MyApp());
 
 // ============================================================
@@ -356,8 +357,15 @@ class _HistoryPageState extends State<HistoryPage> {
             PostActions(
               postId: (post['id'] as int?) ?? 0,
               createdAt: createdAt,
-              initialLikeCount: likeCount,
+              initialLikeCount: (post['likeCount'] as int?) ?? 0,
               initialCommentCount: (post['replyCount'] as int?) ?? 0,
+
+              key: ValueKey(post['id']),
+              initialLiked: post['liked'] == true,
+              onLikeChanged: (liked, count) {
+                post['liked'] = liked;
+                post['likeCount'] = count;
+              },
             ), // PostActions
 
             // ブックマークのタブだけ削除ボタン(見かけだけ)
