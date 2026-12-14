@@ -482,7 +482,7 @@ static Future<({bool liked, int likeCount})> setLike(int postId, bool liked) asy
     final hasBackground = backgroundBytes != null;
 
 
-    if (iconBytes == null) {
+    if (iconBytes == null && backgroundBytes == null) {
       // 文字だけ:フォーム形式
       res = await http.post(
         Uri.parse('$baseUrl/api/mypage'),
