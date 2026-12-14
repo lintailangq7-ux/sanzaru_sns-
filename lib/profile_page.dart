@@ -2,6 +2,9 @@
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import 'user_avatar.dart';
+import 'post_card.dart';
+import 'pages/post.dart';
 import 'profile_edit_page.dart';
 import 'post_card.dart';
 import 'user_avatar.dart';
@@ -18,8 +21,46 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
+
+
+
+/// アカウントの種類の絵文字
+String monkeyEmoji(String? type) {
+  switch (type) {
+    case 'mizaru':
+      return '🙈';
+    case 'iwazaru':
+      return '🙊';
+    case 'kikazaru':
+      return '🙉';
+    default:
+      return '';
+  }
+}
+
+/// アカウントの種類の名前
+String monkeyLabel(String? type) {
+  switch (type) {
+    case 'mizaru':
+      return '見ざる画像が見えません';
+    case 'iwazaru':
+      return '言わざる文字が見えません';
+    case 'kikazaru':
+      return '聞かざる音が聞こえません';
+    default:
+      return '';
+  }
+}
+
+int _count(Map<String, dynamic> user, String key) =>
+      (user[key] as num?)?.toInt() ?? 0;
+
+
+
 class _ProfilePageState extends State<ProfilePage> {
   static const green = Color(0xFF4CA632);
+  static const line = Color(0xFF17394A);
+ 
 
   late Future<Map<String, dynamic>> _future;
 
@@ -50,6 +91,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return {};
   }
 
+
   List<Map<String, dynamic>> _toPosts(dynamic value) {
     if (value is! List) return [];
 
@@ -59,18 +101,54 @@ class _ProfilePageState extends State<ProfilePage> {
         .toList();
   }
 
-  // データ再取得
-  Future<void> _reload() async {
-    if (!mounted) return;
 
-    setState(() {
-      _future = ApiClient.fetchProfile(_myId);
-    });
 
-    try {
-      await _future;
-    } catch (_) {}
+Future<void> _reload() async {
+  setState(() {
+    _future = ApiClient.fetchProfile(_myId);
+  });
+}
+
+
+
+  // アイコン
+  Widget avatar(double size, user) {
+    
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: green,
+        shape: BoxShape.circle,
+        border: Border.all(color: line, width: 1.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: UserAvatar(userId: _myId, iconName: user['iconPath']?.toString(), radius: size,) 
+          
+    );
   }
+
+  // メニュー
+  Widget menuItem(IconData icon, String text) {
+    return InkWell(
+      onTap: () => debugPrint(text),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Icon(icon, size: 40, color: Colors.black54),
+            const SizedBox(width: 18),
+            Text(text, style: const TextStyle(fontSize: 14)),
+          ],
+        ),
+      ),
+    );
+  }
+
+// プロフィール編集
+
+
+
 
   // メッセージ表示
   void _snack(String message) {
@@ -83,7 +161,7 @@ class _ProfilePageState extends State<ProfilePage> {
       );
   }
 
-  // プロフィール編集
+
   Future<void> editProfile() async {
     final saved = await Navigator.push<bool>(
       context,
@@ -140,6 +218,7 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       },
     );
+    
 
     controller.dispose();
 
@@ -154,8 +233,8 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (e) {
       _snack('投稿の編集に失敗しました: $e');
     }
-  }
 
+  }
   // 投稿削除
   Future<void> _deletePost(Map<String, dynamic> post) async {
     final id = _toInt(post['id']);
@@ -491,6 +570,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+
   // FutureBuilder
   Widget profileFuture() {
     return FutureBuilder<Map<String, dynamic>>(
@@ -531,21 +611,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // メニュー項目
-  Widget menuItem(IconData icon, String text) {
-    return ListTile(
-      leading: Icon(
-        icon,
-        size: 30,
-        color: Colors.black54,
-      ),
-      title: Text(
-        text,
-        style: const TextStyle(fontSize: 14),
-      ),
-      onTap: closeMenu,
-    );
-  }
+  
 
   // 左側メニュー
   Widget menuContent() {
@@ -783,6 +849,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ],
     );
+
   }
 
   @override
@@ -798,6 +865,7 @@ class _ProfilePageState extends State<ProfilePage> {
             if (!isSmartphone) {
               return desktopLayout();
             }
+
 
             // スマホ
             final menuWidth = constraints.maxWidth * 0.65;
