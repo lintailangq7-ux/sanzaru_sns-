@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:srusns_frontend/profile_page.dart';
 import 'api_client.dart'; // サーバーとの通信
 import 'post.dart'; // 投稿作成画面(PostPage / PostData)
 import 'search.dart' show SearchPage; // 検索画面
-import 'pages/home_page.dart' show PostActions; // ホーム画面と同じいいね・コメント部品
+import 'profile_page.dart' show ProfilePage; // マイページ
+import 'pages/home_page.dart' show  HomePage,PostActions; // ホーム画面と同じいいね・コメント部品
 import 'media_config.dart'; // mediaUrlOf(...)(ホーム画面と同じ)
 void main() => runApp(const MyApp());
 
@@ -87,18 +89,16 @@ class Dev {
 // 【5】下部メニュー
 // ============================================================
 class NavIndex {
-  static const int home = 0;
-  static const int search = 1;
-  static const int post = 2;
-  static const int myPage = 3;
+  static const int search = 0;
+  static const int home = 1;
+  static const int myPage = 2;
 
   static const int current = myPage;
 }
 
 const List<BottomNavigationBarItem> bottomNavItems = [
-  BottomNavigationBarItem(icon: Icon(Icons.home), label: 'ホーム'),
   BottomNavigationBarItem(icon: Icon(Icons.search), label: '検索'),
-  BottomNavigationBarItem(icon: Icon(Icons.add_box), label: '投稿'),
+  BottomNavigationBarItem(icon: Icon(Icons.home), label: 'ホーム'),
   BottomNavigationBarItem(icon: Icon(Icons.person), label: 'マイページ'),
 ];
 
@@ -183,31 +183,39 @@ class _HistoryPageState extends State<HistoryPage> {
     setState(() => _tab = i);
     _load();
   }
-
+//ホーム
   Future<void> _openPostPage() async {
     await Navigator.push<PostData>(
       context,
-      MaterialPageRoute(builder: (context) => const PostPage(userName: 'YourUserName')),
+      MaterialPageRoute(builder: (context) => const HomePage()),
     );
   }
-
+//検索
   void _openSearchPage() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const SearchPage()),
     );
   }
+  //マイページ
+  void _openMyPage(){
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ProfilePage(),),);
+
+  }
+
 
   void _onNavTap(int index) {
     switch (index) {
       case NavIndex.search:
         _openSearchPage();
         break;
-      case NavIndex.post:
-        _openPostPage();
-        break;
       case NavIndex.home:
+      _openPostPage();
+        break;
       case NavIndex.myPage:
+      _openMyPage();
         break;
     }
   }
@@ -434,6 +442,10 @@ class _HistoryPageState extends State<HistoryPage> {
       ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        selectedItemColor: const Color(0xFF267BCB),
+        unselectedItemColor: Colors.grey,
+        elevation: 12,
         currentIndex: NavIndex.current,
         onTap: _onNavTap,
         items: bottomNavItems,

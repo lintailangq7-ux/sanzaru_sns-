@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'register.dart';
 import '../api_client.dart';
@@ -88,36 +87,56 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     child: Column(
                       children: [
-                        // タイトル
-                        const Text(
-                          'さんさるトーク!!',
-                          style: TextStyle(fontSize: 18),
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        // アイコン画像
-                        Container(
-                          width: iconWidth,
-                          height: iconWidth * 0.634,
-                          margin: const EdgeInsets.only(
-                            bottom: 19,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF4CA632),
-                            border: Border.all(
-                              color: const Color(0xFF315C26),
-                              width: 2,
-                            ),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: ClipOval(
-                            child: Image.asset(
-                              'assets/images/treeMonkey.png',
-                              fit: BoxFit.cover,
+                        // ★★★★★ 変更ここから: タイトル文字と緑の図形(サル)を、ロゴ画像1枚にする ★★★★★
+                        //   大きさは、元の「タイトル(22) + すき間(28) + 緑の図形(iconWidth*0.634) + 下の余白(19)」と同じ範囲
+                        //   画像: assets/images/sansalutalk_logo_head_text_transparent.png
+                        SizedBox(
+                          width: contentWidth,
+                          height: 22 + 28 + iconWidth * 0.634 + 19,
+                          child: Image.asset(
+                            'assets/images/sansalutalk_logo_head_text_transparent.png',
+                            fit: BoxFit.contain,
+                            // 画像が読めないときは、元の文字を出す
+                            errorBuilder: (context, error, stack) => const Center(
+                              child: Text(
+                                'さんさるトーク!!',
+                                style: TextStyle(fontSize: 18),
+                              ),
                             ),
                           ),
                         ),
+
+                        // ▼元のコード(タイトル文字)
+                        // const Text(
+                        //   'さんさるトーク!!',
+                        //   style: TextStyle(fontSize: 18),
+                        // ),
+                        //
+                        // const SizedBox(height: 28),
+                        //
+                        // ▼元のコード(緑の図形 + サルの画像)
+                        // Container(
+                        //   width: iconWidth,
+                        //   height: iconWidth * 0.634,
+                        //   margin: const EdgeInsets.only(
+                        //     bottom: 19,
+                        //   ),
+                        //   decoration: BoxDecoration(
+                        //     color: const Color(0xFF4CA632),
+                        //     border: Border.all(
+                        //       color: const Color(0xFF315C26),
+                        //       width: 2,
+                        //     ),
+                        //     borderRadius: BorderRadius.circular(100),
+                        //   ),
+                        //   child: ClipOval(
+                        //     child: Image.asset(
+                        //       'assets/images/treeMonkey.png',
+                        //       fit: BoxFit.cover,
+                        //     ),
+                        //   ),
+                        // ),
+                        // ★★★★★ 変更ここまで ★★★★★
 
                         // ログインタイトル
                         const Text(
