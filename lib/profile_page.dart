@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
@@ -60,7 +59,7 @@ int _count(Map<String, dynamic> user, String key) =>
 class _ProfilePageState extends State<ProfilePage> {
   static const green = Color(0xFF4CA632);
   static const line = Color(0xFF17394A);
- 
+
 
   late Future<Map<String, dynamic>> _future;
 
@@ -113,7 +112,7 @@ Future<void> _reload() async {
 
   // アイコン
   Widget avatar(double size, user) {
-    
+
     return Container(
       width: size,
       height: size,
@@ -124,7 +123,7 @@ Future<void> _reload() async {
       ),
       clipBehavior: Clip.antiAlias,
       child: UserAvatar(userId: _myId, iconName: user['iconPath']?.toString(), radius: size,) 
-          
+
     );
   }
 
@@ -218,7 +217,7 @@ Future<void> _reload() async {
         );
       },
     );
-    
+
 
     controller.dispose();
 
@@ -611,7 +610,7 @@ Future<void> _reload() async {
     );
   }
 
-  
+
 
   // 左側メニュー
   Widget menuContent() {
@@ -751,7 +750,7 @@ Future<void> _reload() async {
     );
   }
 
-  
+
   // 下部ナビゲーション
   Widget buildBottomBar() {
     return SafeArea(
@@ -789,67 +788,11 @@ Future<void> _reload() async {
   }
 
 
-  // PC・タブレット用レイアウト（広告エリアなし）
+  // PC・タブレット用レイアウト（左メニューなし）
   Widget desktopLayout() {
-    final currentUser = ApiClient.currentUser ?? {};
-
-    return Row(
-      children: [
-        // 左側：メニュー 2
-        Expanded(
-          flex: 2,
-          child: Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                menuItem(Icons.home_outlined, 'ホーム'),
-                menuItem(Icons.search, '検索'),
-                menuItem(Icons.person_outline, 'プロフィール'),
-                menuItem(Icons.history, '履歴'),
-                const Spacer(),
-                const Divider(),
-                Row(
-                  children: [
-                    UserAvatar(
-                      userId: _myId,
-                      iconName: currentUser['iconPath']?.toString(),
-                      radius: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        (
-                          currentUser['displayName'] ??
-                          currentUser['name'] ??
-                          ''
-                        ).toString(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        const VerticalDivider(
-          width: 1,
-          thickness: 1,
-          color: Colors.grey,
-        ),
-
-        // 中央：プロフィール 8
-        Expanded(
-          flex: 8,
-          child: profileFuture(),
-        ),
-      ],
+    return SizedBox.expand(
+      child: profileFuture(),
     );
-
   }
 
   @override
