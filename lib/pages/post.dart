@@ -371,7 +371,9 @@ IconData _visibilityIcon(String value) {
           children: [
 
            // アカウント表示
-Row(
+Padding(
+  padding: const EdgeInsets.only(left: 20),
+  child: Row(
   children: [
     CircleAvatar(
       radius: 22,
@@ -397,16 +399,17 @@ Row(
     Text(userName),
   ],
 ),
-
+),
+        
           //ユーザー名と公開範囲の間の余白
           const SizedBox(height: 20),
            // 公開範囲
 Theme(
   data: Theme.of(context).copyWith(
-    canvasColor: Colors.white,
+    canvasColor: Colors.transparent,
     splashColor: Colors.transparent,
-    highlightColor: Colors.transparent,
-    hoverColor: Colors.blue.withValues(alpha: 0.08),
+    highlightColor: const Color(0xFFEAF4FF),
+    hoverColor: const Color(0xFFEAF4FF),
     focusColor: Colors.transparent,
    
   ),
@@ -517,14 +520,17 @@ Theme(
   ),
 ),
 ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 30),
           
 
           
             // テキスト入力欄
-            SizedBox(
-              width: double.infinity,
-              height: 180,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1050),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 180,
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 5),
                 padding: const EdgeInsets.all(12),
@@ -551,6 +557,7 @@ Theme(
                           border: InputBorder.none,
                         ),
                       ),
+                  
                     ),
 
                     // ハッシュタグ追加ボタン
@@ -578,10 +585,16 @@ Theme(
                 ),
               ),
             ),
+              ),
+            ),
 
             // 画像追加エリア
-            const SizedBox(height: 15),
-Container(
+            const SizedBox(height: 25),
+Center(
+  child:ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1050),
+  child:Container(
+
+  
   width: double.infinity,
   margin: const EdgeInsets.symmetric(horizontal: 5),
   padding: const EdgeInsets.all(12),
@@ -722,12 +735,15 @@ Container(
     ],
   ),
 ),
-
+  ),
+),
 
             // 音声追加エリア
-             const SizedBox(height: 15),
+             const SizedBox(height: 25),
+Center(
+  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1050),
 
-Container(
+child:Container(
   width: double.infinity,
   margin: const EdgeInsets.symmetric(horizontal: 5),
   padding: const EdgeInsets.all(12),
@@ -841,10 +857,17 @@ Container(
     ],
   ),
 ),
+  ),
+),
           ],
         ),
+        ),
  ),
-      ),
+ 
+      
+    
+    
+    
  // 下部の投稿ボタン
 bottomNavigationBar: SafeArea(
   child:Padding(padding: const EdgeInsets.only(bottom: 25),
