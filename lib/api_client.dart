@@ -329,26 +329,60 @@ static Future<void> updatePost(int id, {
   }
 
   /// コメントを投稿(user_id はサーバーがトークンから決める)
-  static Future<void> postComment(int postId, String body) async {
+  static Future<void> postComment(int postId, String body,
+    {List<UploadFile> images = const [], List<UploadFile> audios = const []}) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/comment'));
+    if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      req.fields['Post_id'] = '$postId';
+      req.fields['body'] = body;
+      for (final f in images) {
+        req.files.add(http.MultipartFile.fromBytes('images', f.bytes, filename: f.name));
+      }
+      for (final f in audios) {
+        req.files.add(http.MultipartFile.fromBytes('audios', f.bytes, filename: f.name));
+      }
+      final http.Response res;
+      try {
+        res = await http.Response.fromStream(await req.send());
+      } catch (_) {
+      throw ApiException('サーバーに接続できませんでした');
+    }
+    if (res.statusCode != 201) throw ApiException(_errorOf(res, 'コメントを送れませんでした'));
+}
+
+//いいねの登録
+static Future<({bool liked, int likeCount})> setLike(int postId, bool liked) async {
+  final http.Response res;
+  try {
+    res = await http.post(
+      Uri.parse('$baseUrl/api/like'),
+      headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      body: {'postId': '$postId', 'liked': '$liked'},
+    );
+  } catch (_) {
+    throw ApiException('サーバーに接続できませんでした');
+  }
+  if (res.statusCode != 200) throw ApiException(_errorOf(res, 'いいねできませんでした'));
+  final data = jsonDecode(utf8.decode(res.bodyBytes));
+  return (liked: data['liked'] == true, likeCount: (data['likeCount'] as num).toInt());
+}
+  //フォローをする
+  static Future<({bool followed, int followerCount})> setFollow(int userId, bool following) async {
     final http.Response res;
     try {
       res = await http.post(
-        Uri.parse('$baseUrl/api/comment'),
+        Uri.parse('$baseUrl/api/follow'),
         headers: {if (token != null) 'Authorization': 'Bearer $token'},
-        body: {'Post_id': '$postId', 'body': body}, // フォーム形式で送る
+        body: {'userId': '$userId', 'following': '$following'},
       );
     } catch (_) {
       throw ApiException('サーバーに接続できませんでした');
     }
-    if (res.statusCode != 201) {
-      String message = 'コメントを送れませんでした';
-      try {
-        final data = jsonDecode(utf8.decode(res.bodyBytes));
-        if (data is Map && data['error'] != null) message = data['error'].toString();
-      } catch (_) {}
-      throw ApiException(message);
-    }
+    if (res.statusCode != 200) throw ApiException(_errorOf(res, 'フォローを変更できませんでした'));
+    final data = jsonDecode(utf8.decode(res.bodyBytes));
+    return (followed: data['followed'] == true, followerCount: (data['followerCount'] as num).toInt());
   }
+  
 
 
   /// 投稿一覧を1ページ分取得。before より古い投稿を limit 件(hasMore は、続きがあるか)

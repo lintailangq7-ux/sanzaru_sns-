@@ -7,10 +7,9 @@ import 'search_result.dart';
 import 'user_avatar.dart';
 import 'user_avatar.dart';
 import 'UserList.dart';
-import 'dart:async'; 
+import 'dart:async';
+import 'post_actions.dart';
 import 'package:audioplayers/audioplayers.dart';
-
-
 
 class PostCard extends StatefulWidget {
   final Map<String, dynamic> post;
@@ -77,9 +76,12 @@ class _PostCardState extends State<PostCard> {
   // 投稿者の種類ごとの絵文字
   String monkeyEmoji(String? type) {
     switch (type) {
-      case 'admin': return '🐵';
-      case 'verified': return '🐒';
-      default: return '';
+      case 'admin':
+        return '🐵';
+      case 'verified':
+        return '🐒';
+      default:
+        return '';
     }
   }
 
@@ -112,13 +114,16 @@ class _PostCardState extends State<PostCard> {
 
     final post = widget.post;
 
-    final mediaList = (post['media'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final mediaList =
+        (post['media'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final images = mediaList.where((m) => m['type'] == 'image').toList();
     final audios = mediaList.where((m) => m['type'] == 'audio').toList();
-    
+
     final userName = post['authorName']?.toString() ?? '不明';
-    final content = post['content']?.toString() ?? post['text']?.toString() ?? '';
-    final createdAt = DateTime.fromMillisecondsSinceEpoch((post['createdAt'] as int?) ?? 0);
+    final content =
+        post['content']?.toString() ?? post['text']?.toString() ?? '';
+    final createdAt =
+        DateTime.fromMillisecondsSinceEpoch((post['createdAt'] as int?) ?? 0);
     final textHidden = post['textHidden'] == true;
     final postUserId = (post['userId'] as int?) ?? 0;
 
@@ -132,33 +137,33 @@ class _PostCardState extends State<PostCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 // ユーザー名 + アイコン
-Row(
-  children: [
-    InkWell(
-      onTap: () => openUserProfile(context, postUserId),
-      borderRadius: BorderRadius.circular(20),
-      child: Row(
-        children: [
-          UserAvatar(
-            userId: postUserId,
-            iconName: post['authorIcon']?.toString(),
-            radius: 20, // ← 直径70になるように半径35で統一！
-          ),
-          const SizedBox(width: 10),
-          Text(
-            userName,
-            style: const TextStyle(
-              fontSize: 12, // ← 中央プロフィールに合わせて12に統一
-              fontWeight: FontWeight.normal, // ← 太字を解除して統一
+            Row(
+              children: [
+                InkWell(
+                  onTap: () => openUserProfile(context, postUserId),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Row(
+                    children: [
+                      UserAvatar(
+                        userId: postUserId,
+                        iconName: post['authorIcon']?.toString(),
+                        radius: 20, // ← 直径70になるように半径35で統一！
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        userName,
+                        style: const TextStyle(
+                          fontSize: 12, // ← 中央プロフィールに合わせて12に統一
+                          fontWeight: FontWeight.normal, // ← 太字を解除して統一
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(monkeyEmoji(post['authorType']?.toString())),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 6),
-          Text(monkeyEmoji(post['authorType']?.toString())),
-        ],
-      ),
-    ),
-  ],
-),
 
             // 本文
             if (textHidden) ...[
@@ -167,7 +172,8 @@ Row(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   '🙊 あなたは本文を見ることができません',
-                  style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
+                  style: TextStyle(
+                      color: Colors.grey, fontStyle: FontStyle.italic),
                 ),
               ),
             ] else if (content.isNotEmpty) ...[
@@ -190,7 +196,8 @@ Row(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
                         '🙈 あなたは画像を見ることができません',
-                        style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
+                        style: TextStyle(
+                            color: Colors.grey, fontStyle: FontStyle.italic),
                       ),
                     );
                   }
@@ -201,44 +208,48 @@ Row(
                     onTap: _failedImageUrls.contains(imageUrl)
                         ? null
                         : () => showDialog(
-                            context: context,
-                            builder: (dialogContext) => GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.pop(dialogContext),
-                              child: Material(
-                                color: Colors.black87,
-                                child: Stack(
-                                  children: [
-                                    Center(
-                                      child: GestureDetector(
-                                        onTap: () {},
-                                        child: InteractiveViewer(
-                                          minScale: 1.0,
-                                          maxScale: 5.0,
-                                          child: Image.network(imageUrl, fit: BoxFit.contain),
-                                        ),
-                                      ),
-                                    ),
-                                    SafeArea(
-                                      child: Align(
-                                        alignment: Alignment.topRight,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8),
-                                          child: IconButton(
-                                            style: IconButton.styleFrom(
-                                              backgroundColor: Colors.black54,
-                                            ),
-                                            icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                                            onPressed: () => Navigator.pop(dialogContext),
+                              context: context,
+                              builder: (dialogContext) => GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.pop(dialogContext),
+                                child: Material(
+                                  color: Colors.black87,
+                                  child: Stack(
+                                    children: [
+                                      Center(
+                                        child: GestureDetector(
+                                          onTap: () {},
+                                          child: InteractiveViewer(
+                                            minScale: 1.0,
+                                            maxScale: 5.0,
+                                            child: Image.network(imageUrl,
+                                                fit: BoxFit.contain),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                      SafeArea(
+                                        child: Align(
+                                          alignment: Alignment.topRight,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(8),
+                                            child: IconButton(
+                                              style: IconButton.styleFrom(
+                                                backgroundColor: Colors.black54,
+                                              ),
+                                              icon: const Icon(Icons.close,
+                                                  color: Colors.white,
+                                                  size: 28),
+                                              onPressed: () =>
+                                                  Navigator.pop(dialogContext),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: Image.network(
@@ -249,14 +260,16 @@ Row(
                         loadingBuilder: (context, child, progress) {
                           if (progress == null) return child;
                           return const SizedBox(
-                            width: 100, height: 100,
+                            width: 100,
+                            height: 100,
                             child: Center(child: CircularProgressIndicator()),
                           );
                         },
                         errorBuilder: (context, error, stackTrace) {
                           _failedImageUrls.add(imageUrl);
                           return const SizedBox(
-                            width: 100, height: 100,
+                            width: 100,
+                            height: 100,
                             child: Icon(Icons.broken_image, color: Colors.grey),
                           );
                         },
@@ -280,13 +293,14 @@ Row(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       '🙉 あなたは音声を聞くことができません',
-                      style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
+                      style: TextStyle(
+                          color: Colors.grey, fontStyle: FontStyle.italic),
                     ),
                   );
                 }
 
                 final audioUrl = mediaUrlOf(audio, mediaId);
-                return _AudioPlayerTile(
+                return AudioPlayerTile(
                   fileName: '音声 ${e.key + 1}',
                   audioUrl: audioUrl,
                 );
@@ -295,14 +309,19 @@ Row(
 
             const SizedBox(height: 8),
 
-           
-
             // いいね・コメント
             PostActions(
               postId: (post['id'] as int?) ?? 0,
               createdAt: createdAt,
               initialLikeCount: (post['likeCount'] as int?) ?? 0,
               initialCommentCount: (post['replyCount'] as int?) ?? 0,
+
+              key: ValueKey(post['id']),
+              initialLiked: post['liked'] == true,
+              onLikeChanged: (liked, count) {
+                post['liked'] = liked;
+                post['likeCount'] = count;
+              },
             ),
           ],
         ),
@@ -330,270 +349,23 @@ String formatPostTime(DateTime dateTime) {
   }
 }
 
-class PostActions extends StatefulWidget {
-  final int postId;
-  final DateTime createdAt;
-  final int initialLikeCount;
-  final int initialCommentCount;
 
-  const PostActions({
-    super.key,
-    required this.postId,
-    required this.createdAt,
-    this.initialLikeCount = 0,
-    this.initialCommentCount = 0,
-  });
 
-  @override
-  State<PostActions> createState() => _PostActionsState();
-}
-
-class _PostActionsState extends State<PostActions> {
-  bool isLiked = false;
-  bool showComments = false;
-
-  late int likeCount;
-  late int commentCount;
-
-  // サーバーから取得したコメント
-  List<Map<String, dynamic>> comments = [];
-  bool _commentsLoading = false;
-  bool _sending = false;
-  String? _commentsError;
-
-  final TextEditingController commentController =
-      TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-
-    likeCount = widget.initialLikeCount;
-    commentCount = widget.initialCommentCount;
-  }
-
-  @override
-  void dispose() {
-    commentController.dispose();
-    super.dispose();
-  }
-
-  // コメント一覧を読み込む
-  Future<void> _loadComments() async {
-    setState(() {
-      _commentsLoading = true;
-      _commentsError = null;
-    });
-    try {
-      final result = await ApiClient.fetchComments(widget.postId);
-      if (!mounted) return;
-      setState(() {
-        comments = result;
-        commentCount = result.length;
-        _commentsLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _commentsError = e.toString().replaceFirst('Exception: ', '');
-        _commentsLoading = false;
-      });
-    }
-  }
-
-  // コメント追加(サーバーへ送って、一覧を読み直す)
-  Future<void> addComment() async {
-    final text = commentController.text.trim();
-
-    if (text.isEmpty || _sending) return;
-
-    setState(() => _sending = true);
-    try {
-      await ApiClient.postComment(widget.postId, text);
-      if (!mounted) return;
-      commentController.clear();
-      setState(() => _sending = false);
-      await _loadComments();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _sending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(),
-
-        // 投稿日時
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            formatPostTime(widget.createdAt),
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 12,
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        // いいね・コメント
-        Row(
-          children: [
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  isLiked = !isLiked;
-                  likeCount += isLiked ? 1 : -1;
-                });
-              },
-              icon: Icon(
-                isLiked
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: isLiked ? Colors.red : Colors.grey,
-              ),
-            ),
-
-            Text('$likeCount'),
-
-            const SizedBox(width: 20),
-
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  showComments = !showComments;
-                });
-                // 開いたときに、サーバーから読み込む
-                if (showComments) _loadComments();
-              },
-              icon: const Icon(
-                Icons.comment_outlined,
-                color: Colors.blue,
-              ),
-            ),
-
-            Text('$commentCount'),
-          ],
-        ),
-
-        // コメント欄
-        if (showComments) ...[
-          const Divider(),
-
-          if (_commentsLoading)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_commentsError != null)
-            Column(
-              children: [
-                Text(_commentsError!),
-                TextButton(
-                  onPressed: _loadComments,
-                  child: const Text('再読み込み'),
-                ),
-              ],
-            )
-          else
-            ...comments.map((comment) {
-              final userName = comment['userName']?.toString() ?? '不明';
-              final body = comment['body']?.toString() ?? '';
-              final timeAgo = comment['timeAgo']?.toString() ?? '';
-              final likes = (comment['likeCount'] as int?) ?? 0;
-              final liked = comment['liked'] == true;
-
-              return ListTile(
-                dense: true,
-                // ★変更: コメントしたユーザーのアイコンを表示
-                leading: UserAvatar(
-                  userId: (comment['userId'] as int?) ?? 0,
-                  iconName: (comment['userIcon'] ?? comment['authorIcon'])?.toString(),
-                ),
-                title: Text(
-                  userName,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('$body\n$timeAgo'),
-                isThreeLine: true,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      liked ? Icons.favorite : Icons.favorite_border,
-                      size: 16,
-                      color: liked ? Colors.red : Colors.grey,
-                    ),
-                    const SizedBox(width: 4),
-                    Text('$likes'),
-                  ],
-                ),
-              );
-            }),
-
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ★追加: 自分のアイコン
-              UserAvatar(
-                userId: ApiClient.currentUser?['id'] as int? ?? 0,
-                iconName: ApiClient.currentUser?['iconPath']?.toString(),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: commentController,
-                  maxLength: 500,
-                  decoration: const InputDecoration(
-                    hintText: 'コメントを入力...',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                    counterText: '',
-                  ),
-                ),
-              ),
-
-              IconButton(
-                onPressed: _sending ? null : addComment,
-                icon: const Icon(
-                  Icons.send,
-                  color: Colors.blue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  
-}
-
-class _AudioPlayerTile extends StatefulWidget {
+class AudioPlayerTile extends StatefulWidget {
   final String fileName;
   final String audioUrl;
 
-  const _AudioPlayerTile({
+  const AudioPlayerTile({
+    super.key, 
     required this.fileName,
     required this.audioUrl,
   });
 
   @override
-  State<_AudioPlayerTile> createState() => _AudioPlayerTileState();
+  State<AudioPlayerTile> createState() => _AudioPlayerTileState();
 }
 
-
-class _AudioPlayerTileState extends State<_AudioPlayerTile> {
+class _AudioPlayerTileState extends State<AudioPlayerTile> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlaying = false;
   bool _isLoading = false;
@@ -738,9 +510,10 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
         // ★追加: 再生バー(タップ・ドラッグで好きな位置へ移動できる)
         Row(
           children: [
-            Text(_fmt(_dragging
-                ? Duration(milliseconds: _dragMs.toInt())
-                : _position),
+            Text(
+                _fmt(_dragging
+                    ? Duration(milliseconds: _dragMs.toInt())
+                    : _position),
                 style: const TextStyle(fontSize: 11)),
             Expanded(
               child: Slider(
@@ -752,9 +525,8 @@ class _AudioPlayerTileState extends State<_AudioPlayerTile> {
                           _dragMs = v;
                         })
                     : null,
-                onChanged: maxMs > 0
-                    ? (v) => setState(() => _dragMs = v)
-                    : null,
+                onChanged:
+                    maxMs > 0 ? (v) => setState(() => _dragMs = v) : null,
                 onChangeEnd: maxMs > 0
                     ? (v) async {
                         await _audioPlayer
