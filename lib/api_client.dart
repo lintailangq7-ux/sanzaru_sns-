@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-const useServer = false;  // サーバー使うとき:true / ローカル:false
+const useServer = true;  // サーバー使うとき:true / ローカル:false
 
 String get baseUrl {
   if (useServer) {
