@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'auth_store.dart';   
 import 'package:http/http.dart' as http;
 
 const useServer = false;  // サーバー使うとき:true / ローカル:false
@@ -52,12 +53,45 @@ class ApiClient {
     }
     token = data['token'] as String;
     currentUser = data['user'] as Map<String, dynamic>;
+    await AuthStore.save(token!, currentUser!); 
     return currentUser!;
   }
 
   //ログイン
   static Future<Map<String, dynamic>> login(String email, String password) =>
       _authenticate('/api/login', {'email': email, 'password': password}, 200);
+
+
+    /// ログイン確認
+  static Future<bool> checkLogin() async {
+    final saved = await AuthStore.getToken();
+    final user = await AuthStore.getUser();
+    if (saved == null || saved.isEmpty || user == null) return false;
+
+    token = saved;        
+    currentUser = user;   
+
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/api/posts?limit=1'), 
+        headers: {'Authorization': 'Bearer $saved'},
+      ).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) return true;
+      await logout(); 
+      return false;
+    } catch (_) {
+      token = null;
+      currentUser = null;
+      return false; 
+    }
+  }
+
+  /// ログアウト
+  static Future<void> logout() async {
+    token = null;
+    currentUser = null;
+    await AuthStore.clear();
+  }
 
   //新規登録
   static Future<Map<String, dynamic>> register(
@@ -534,6 +568,7 @@ static Future<({bool liked, int likeCount})> setLike(int postId, bool liked) asy
     throw ApiException((data['error'] ?? '保存に失敗しました') as String);
   }
   currentUser = data['user'] as Map<String, dynamic>;
+  await AuthStore.saveUser(currentUser!);
   return currentUser!;
 }
   // パスワード再設定メールを送る
