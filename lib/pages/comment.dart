@@ -23,6 +23,17 @@ class CommentApp extends StatelessWidget {
   }
 }
 
+String monkeyEmoji(String? type) {
+  switch (type) {
+    case 'admin':
+      return '🐵';
+    case 'verified':
+      return '🐒';
+    default:
+      return '';
+  }
+}
+
 // ============================================================
 // 【0】開発用の仮設定(本番では使わない)
 // ============================================================
@@ -123,6 +134,7 @@ class CommentItem {
   final String body; // コメント内容
   final String timeAgo; // 「1時間前」など
   final Color avatarColor; // アイコンの色(仮)
+  final String? authorType;
   bool liked; // ハートを押したか
   CommentItem({
     this.id = 0,
@@ -130,6 +142,7 @@ class CommentItem {
     required this.body,
     required this.timeAgo,
     this.avatarColor = CommentPalette.avatarOther,
+    this.authorType,
     this.liked = false,
   });
 
@@ -140,6 +153,7 @@ class CommentItem {
       name: (j['userName'] ?? CommentTexts.sampleName) as String,
       body: (j['body'] ?? '') as String,
       timeAgo: (j['timeAgo'] ?? '') as String,
+      authorType: j['authorType']?.toString(),
       liked: (j['liked'] ?? false) as bool,
     );
   }
@@ -564,8 +578,18 @@ class _CommentTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name,
-                    style: const TextStyle(fontSize: CommentSizes.headFont)),
+                Row(
+                  children: [
+                    Text(
+                      item.name,
+                      style: const TextStyle(fontSize: CommentSizes.headFont),
+                    ),
+                    if (monkeyEmoji(item.authorType).isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      Text(monkeyEmoji(item.authorType)),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 4),
                 // コメント内容の枠
                 Container(

@@ -73,17 +73,21 @@ class _PostCardState extends State<PostCard> {
     return Text.rich(TextSpan(children: spans));
   }
 
-  // 投稿者の種類ごとの絵文字
-  String monkeyEmoji(String? type) {
-    switch (type) {
-      case 'admin':
-        return '🐵';
-      case 'verified':
-        return '🐒';
-      default:
-        return '';
-    }
+
+  /// アカウントの種類の絵文字
+String monkeyEmoji(String? type) {
+  switch (type) {
+    case 'mizaru':
+      return '🙈';
+    case 'iwazaru':
+      return '🙊';
+    case 'kikazaru':
+      return '🙉';
+    default:
+      return '';
   }
+}
+  
 
   // 投稿日時の表示
   String formatPostTime(DateTime dateTime) {
@@ -158,7 +162,6 @@ class _PostCardState extends State<PostCard> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(monkeyEmoji(post['authorType']?.toString())),
                     ],
                   ),
                 ),
