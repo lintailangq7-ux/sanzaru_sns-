@@ -193,9 +193,9 @@ Widget bottomIcon(IconData icon, double size, String name) {
       );
       return;
     }
-    if (bio.length > 200) {
+    if (bio.length > 300) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('自己紹介は200文字までです')),
+        const SnackBar(content: Text('自己紹介は300文字までです')),
       );
       return;
     }
@@ -293,53 +293,93 @@ if (ApiClient.currentUser != null) {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 保存ボタン
-          Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 5),
-            child: SizedBox(
-              width: 200,
-              height: 45,
-              child: ElevatedButton(
-                onPressed: _saveProfile,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: const Text(
-                  '保存する',
-                  style: TextStyle(fontSize: 15),
-                ),
-              ),
-            ),
-          ),
+         // 保存・キャンセルボタン
+LayoutBuilder(
+  builder: (context, constraints) {
+    final isWide = constraints.maxWidth >= 600;
 
-          // キャンセルボタン
-          Padding(
-            padding: const EdgeInsets.only(top: 5, bottom: 10),
-            child: SizedBox(
-              width: 200,
-              height: 45,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.maybePop(context);
-                },
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.blue,
-                  side: const BorderSide(
-                    color: Colors.blue,
-                    width: 1.5,
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 2,
+        bottom: 20,
+      ),
+      child: isWide
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 200,
+                  height: 45,
+                  child: ElevatedButton(
+                    onPressed: _saveProfile,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('保存する'),
                   ),
                 ),
-                child: const Text(
-                  'キャンセル',
-                  style: TextStyle(fontSize: 15),
+                const SizedBox(width: 15),
+                SizedBox(
+                  width: 200,
+                  height: 45,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.maybePop(context);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.blue,
+                      side: const BorderSide(
+                        color: Colors.blue,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Text('キャンセル'),
+                  ),
                 ),
-              ),
+              ],
+            )
+          : Column(
+              children: [
+                SizedBox(
+                  width: 200,
+                  height: 45,
+                  child: ElevatedButton(
+                    onPressed: _saveProfile,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('保存する'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: 200,
+                  height: 45,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.maybePop(context);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.blue,
+                      side: const BorderSide(
+                        color: Colors.blue,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Text('キャンセル'),
+                  ),
+                ),
+              ],
             ),
-          ),
-
+    );
+  },
+),
           // 下部メニュー
           BottomNavigationBar(
             backgroundColor: Colors.white,
@@ -400,18 +440,21 @@ if (ApiClient.currentUser != null) {
     return SizedBox(
       height: 300,
       child: Stack(
-        clipBehavior: Clip.none,
-        children: [
+      clipBehavior: Clip.none,
+      children: [
 // 背景画像
-Positioned(
-  top: 0,
-  left: 0,
-  right: 0,
-  height: 250,
-  child: Stack(
+  Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 250,
+    child: Stack(
     children: [
       // 背景画像（枠全体をタップして変更）
       Positioned.fill(
+        child:MouseRegion(
+          cursor: SystemMouseCursors.click,
+        
         child: GestureDetector(
           onTap: () => _pickImage(false),
           child: Container(
@@ -453,27 +496,8 @@ Positioned(
           ),
         ),
       ),
-
-      // 右下のカメラボタン
-      Positioned(
-        right: 12,
-        bottom: 12,
-        child: GestureDetector(
-          onTap: () => _pickImage(false),
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.camera_alt,
-              color: Colors.black,
-              size: 20,
-            ),
-          ),
-        ),
       ),
+     
     ],
   ),
 ),
@@ -486,7 +510,10 @@ Positioned(
     clipBehavior: Clip.none,
     children: [
       // プロフィール画像
-      GestureDetector(
+      MouseRegion(
+        cursor: SystemMouseCursors.click,
+      
+      child: GestureDetector(
         onTap: () => _pickImage(true),
         child: Container(
           width: 100,
@@ -530,28 +557,8 @@ Positioned(
           ),
         ),
       ),
-
-      // 右下のカメラボタン
-      Positioned(
-        right: 0,
-        bottom: 0,
-        child: Material(
-          color: Colors.white,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => _pickImage(true),
-            child: const Padding(
-              padding: EdgeInsets.all(10),
-              child: Icon(
-                Icons.camera_alt,
-                color: Colors.black,
-                size: 20,
-              ),
-            ),
-          ),
-        ),
       ),
+     
     ],
   ),
 ),
@@ -708,8 +715,10 @@ Positioned(
             width: 70,
             child: Text('生年月日',textAlign: TextAlign.left,),
           ),
-
-          GestureDetector(
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+          
+          child: GestureDetector(
               onTap: _selectBirthday,
               child: Container(
                 width: 200,
@@ -740,9 +749,11 @@ Positioned(
                 ),
               ),
             ),
+          ),
+      
         ],
           ),
-        
+    
       );
     
   }

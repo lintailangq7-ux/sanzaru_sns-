@@ -232,8 +232,18 @@ Future<void> _reload() async {
     } catch (e) {
       _snack('投稿の編集に失敗しました: $e');
     }
+  final result = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => PostPage(postToEdit: post),
+    ),
+  );
 
+  if (result == true) {
+    _reload(); // 編集成功したら再読み込み
   }
+}
+
   // 投稿削除
   Future<void> _deletePost(Map<String, dynamic> post) async {
     final id = _toInt(post['id']);
