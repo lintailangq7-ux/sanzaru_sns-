@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -137,7 +136,11 @@ class _RegisterPageState extends State<RegisterPage> {
                     padding: const EdgeInsets.fromLTRB(15, 20, 15, 30),
                     child: Column(
                       children: [
-                        // 戻るボタンとタイトル
+                        // ★★★★★ 変更ここから: タイトル文字とアイコン画像を、ロゴ画像1枚にする ★★★★★
+                        //   ログイン画面と同じ画像: assets/images/sansalutalk_logo_head_text_transparent.png
+                        //   戻るボタンは、そのまま残す
+
+                        // 戻るボタン(元のコードの、タイトル以外の部分)
                         Row(
                           children: [
                             IconButton(
@@ -145,38 +148,67 @@ class _RegisterPageState extends State<RegisterPage> {
                               onPressed: () =>
                                   Navigator.maybePop(context),
                             ),
-                            const Expanded(
-                              child: Text(
-                                'さんさるトーク!!',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 20),
-                              ),
-                            ),
-                            const SizedBox(width: 48),
                           ],
                         ),
 
-                        const SizedBox(height: 15),
-
-                        // アイコン画像
-                        Container(
-                          width: width * 0.526,
-                          height: width * 0.526 * 0.635,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF4CA632),
-                            border: Border.all(
-                              color: const Color(0xFF315C26),
-                              width: 2,
-                            ),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: ClipOval(
-                            child: Image.asset(
-                              'assets/images/icon.png',
-                              fit: BoxFit.cover,
+                        // ロゴ画像(大きさは、ログイン画面と同じ考え方)
+                        SizedBox(
+                          width: width,
+                          height: 22 + 28 + (width * 0.526) * 0.634 + 19,
+                          child: Image.asset(
+                            'assets/images/sansalutalk_logo_head_text_transparent.png',
+                            fit: BoxFit.contain,
+                            // 画像が読めないときは、元の文字を出す
+                            errorBuilder: (context, error, stack) => const Center(
+                              child: Text(
+                                'さんさるトーク!!',
+                                style: TextStyle(fontSize: 20),
+                              ),
                             ),
                           ),
                         ),
+
+                        // ▼▼▼元のコード(戻るボタンとタイトル) ▼▼▼
+                        // Row(
+                        //   children: [
+                        //     IconButton(
+                        //       icon: const Icon(Icons.arrow_back),
+                        //       onPressed: () =>
+                        //           Navigator.maybePop(context),
+                        //     ),
+                        //     const Expanded(
+                        //       child: Text(
+                        //         'さんさるトーク!!',
+                        //         textAlign: TextAlign.center,
+                        //         style: TextStyle(fontSize: 20),
+                        //       ),
+                        //     ),
+                        //     const SizedBox(width: 48),
+                        //   ],
+                        // ),
+                        //
+                        // const SizedBox(height: 15),
+                        //
+                        // ▼▼▼元のコード(アイコン画像) ▼▼▼
+                        // Container(
+                        //   width: width * 0.526,
+                        //   height: width * 0.526 * 0.635,
+                        //   decoration: BoxDecoration(
+                        //     color: const Color(0xFF4CA632),
+                        //     border: Border.all(
+                        //       color: const Color(0xFF315C26),
+                        //       width: 2,
+                        //     ),
+                        //     borderRadius: BorderRadius.circular(100),
+                        //   ),
+                        //   child: ClipOval(
+                        //     child: Image.asset(
+                        //       'assets/images/icon.png',
+                        //       fit: BoxFit.cover,
+                        //     ),
+                        //   ),
+                        // ),
+                        // ★★★★★ 変更ここまで ★★★★★
 
                         const SizedBox(height: 15),
 

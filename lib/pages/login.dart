@@ -3,7 +3,7 @@ import 'register.dart';
 import 'pass_word_lost.dart';   // ← 追加
 import '../api_client.dart';
 import 'home_page.dart';
-
+import 'welcome_page.dart';   // ★追加:ようこそ画面
 void main() {
   runApp(const MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -230,16 +230,28 @@ class _LoginPageState extends State<LoginPage> {
                                         mail,
                                         pass,
                                       );
-
                                       if (!mounted) return;
 
+                                      // ★変更:ホームの前に「ようこそ」画面を挟む
                                       Navigator.pushReplacement(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) =>
-                                              const HomePage(),
+                                          builder: (context) => WelcomePage(
+                                            next: const HomePage(),
+                                            userName: ApiClient.currentUser?['userName']?.toString(),
+                                          ),
                                         ),
                                       );
+
+                                      // ▼▼▼元のコード(ようこそ画面なしで、直接ホームへ) ▼▼▼
+                                      // Navigator.pushReplacement(
+                                      //   context,
+                                      //   MaterialPageRoute(
+                                      //     builder: (context) =>
+                                      //         const HomePage(),
+                                      //   ),
+                                      // );
+                                      // ▲▲▲元のコードここまで ▲▲▲
                                     } on ApiException catch (e) {
                                       if (!mounted) return;
 

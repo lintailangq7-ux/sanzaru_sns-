@@ -5,8 +5,7 @@ import 'user_avatar.dart';
 import 'post_card.dart';
 import 'pages/post.dart';
 import 'profile_edit_page.dart';
-import 'post_card.dart';
-import 'user_avatar.dart';
+import 'Search.Dart' as search; // 検索画面（下部バーの「検索」用）
 
 class ProfilePage extends StatefulWidget {
   final bool showBottomBar;
@@ -19,9 +18,6 @@ class ProfilePage extends StatefulWidget {
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
-
-
-
 
 /// アカウントの種類の絵文字
 String monkeyEmoji(String? type) {
@@ -52,19 +48,19 @@ String monkeyLabel(String? type) {
 }
 
 int _count(Map<String, dynamic> user, String key) =>
-      (user[key] as num?)?.toInt() ?? 0;
-
-
+    (user[key] as num?)?.toInt() ?? 0;
 
 class _ProfilePageState extends State<ProfilePage> {
   static const green = Color(0xFF4CA632);
   static const line = Color(0xFF17394A);
 
-
   late Future<Map<String, dynamic>> _future;
 
   double slideOffset = 0;
   bool isDragging = false;
+
+  // 下部バーの選択位置 (0:検索 1:ホーム 2:マイページ)
+  int selectedIndex = 2;
 
   int get _myId {
     final id = ApiClient.currentUser?['id'];
@@ -90,7 +86,6 @@ class _ProfilePageState extends State<ProfilePage> {
     return {};
   }
 
-
   List<Map<String, dynamic>> _toPosts(dynamic value) {
     if (value is! List) return [];
 
@@ -100,19 +95,14 @@ class _ProfilePageState extends State<ProfilePage> {
         .toList();
   }
 
-
-
-Future<void> _reload() async {
-  setState(() {
-    _future = ApiClient.fetchProfile(_myId);
-  });
-}
-
-
+  Future<void> _reload() async {
+    setState(() {
+      _future = ApiClient.fetchProfile(_myId);
+    });
+  }
 
   // アイコン
   Widget avatar(double size, user) {
-
     return Container(
       width: size,
       height: size,
@@ -122,8 +112,11 @@ Future<void> _reload() async {
         border: Border.all(color: line, width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
-      child: UserAvatar(userId: _myId, iconName: user['iconPath']?.toString(), radius: size,) 
-
+      child: UserAvatar(
+        userId: _myId,
+        iconName: user['iconPath']?.toString(),
+        radius: size,
+      ),
     );
   }
 
@@ -144,11 +137,6 @@ Future<void> _reload() async {
     );
   }
 
-// プロフィール編集
-
-
-
-
   // メッセージ表示
   void _snack(String message) {
     if (!mounted) return;
@@ -160,7 +148,7 @@ Future<void> _reload() async {
       );
   }
 
-
+  // プロフィール編集
   Future<void> editProfile() async {
     final saved = await Navigator.push<bool>(
       context,
@@ -174,7 +162,7 @@ Future<void> _reload() async {
     }
   }
 
-  // 投稿編集
+  // 投稿編集（PostPage で編集する方式）
   Future<void> _editPost(Map<String, dynamic> post) async {
     final id = _toInt(post['id']);
 
@@ -183,66 +171,17 @@ Future<void> _reload() async {
       return;
     }
 
-    final controller = TextEditingController(
-      text: (post['content'] ?? post['text'] ?? '').toString(),
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostPage(postToEdit: post),
+      ),
     );
 
-    final newBody = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('投稿編集'),
-          content: TextField(
-            controller: controller,
-            maxLines: 5,
-            decoration: const InputDecoration(
-              hintText: '投稿内容を入力してください',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('キャンセル'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, controller.text);
-              },
-              child: const Text('保存'),
-            ),
-          ],
-        );
-      },
-    );
-
-
-    controller.dispose();
-
-    if (newBody == null) return;
-
-    try {
-      await ApiClient.editPost(id, newBody);
-      _snack('投稿を編集しました');
-      await _reload();
-    } on ApiException catch (e) {
-      _snack(e.message);
-    } catch (e) {
-      _snack('投稿の編集に失敗しました: $e');
+    if (result == true) {
+      await _reload(); // 編集成功したら再読み込み
     }
-  final result = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => PostPage(postToEdit: post),
-    ),
-  );
-
-  if (result == true) {
-    _reload(); // 編集成功したら再読み込み
   }
-}
 
   // 投稿削除
   Future<void> _deletePost(Map<String, dynamic> post) async {
@@ -579,7 +518,6 @@ Future<void> _reload() async {
     );
   }
 
-
   // FutureBuilder
   Widget profileFuture() {
     return FutureBuilder<Map<String, dynamic>>(
@@ -620,17 +558,12 @@ Future<void> _reload() async {
     );
   }
 
-
-
   // 左側メニュー
   Widget menuContent() {
     final currentUser = ApiClient.currentUser ?? {};
 
-    final name = (
-      currentUser['displayName'] ??
-      currentUser['name'] ??
-      ''
-    ).toString();
+    final name = (currentUser['displayName'] ?? currentUser['name'] ?? '')
+        .toString();
 
     final iconPath = currentUser['iconPath']?.toString();
 
@@ -644,7 +577,6 @@ Future<void> _reload() async {
         menuItem(Icons.history, '履歴'),
         const Spacer(),
         const Divider(),
-
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -698,8 +630,8 @@ Future<void> _reload() async {
     double menuWidth,
   ) {
     setState(() {
-      slideOffset = (slideOffset + details.delta.dx)
-          .clamp(0.0, menuWidth);
+      slideOffset =
+          (slideOffset + details.delta.dx).clamp(0.0, menuWidth);
     });
   }
 
@@ -725,78 +657,55 @@ Future<void> _reload() async {
     });
   }
 
-  // 下部ナビゲーション項目
-  Widget bottomItem(
-    IconData icon,
-    String text, {
-    bool selected = false,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          debugPrint('$text をクリック');
-        },
-        child: SizedBox(
-          height: 55,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: selected ? green : Colors.grey,
-              ),
-              Text(
-                text,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: selected ? green : Colors.grey,
-                ),
-              ),
-            ],
-          ),
+  // 下部バーのタップ処理
+  Future<void> _onBottomTap(int index) async {
+    if (index == selectedIndex) return;
+
+    if (index == 0) {
+      // 検索画面へ
+      setState(() => selectedIndex = 0);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const search.SearchPage(),
         ),
-      ),
-    );
+      );
+      // 戻ってきたらマイページを選択状態に戻す
+      if (mounted) setState(() => selectedIndex = 2);
+    } else if (index == 1) {
+      // ホームへ（HomePage から push されているので pop で戻る）
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+    }
   }
 
-
-  // 下部ナビゲーション
+  // 下部ナビゲーション（HomePage と同じ見た目）
   Widget buildBottomBar() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: 55,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: Colors.grey,
-              width: 0.5,
-            ),
-          ),
+    return BottomNavigationBar(
+      backgroundColor: Colors.white,
+      type: BottomNavigationBarType.fixed,
+      selectedItemColor: const Color(0xFF267BCB),
+      unselectedItemColor: Colors.grey,
+      elevation: 12,
+      currentIndex: selectedIndex,
+      onTap: _onBottomTap,
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.search),
+          label: '検索',
         ),
-        child: Row(
-          children: [
-            bottomItem(
-              Icons.search,
-              '検索',
-            ),
-            bottomItem(
-              Icons.home_outlined,
-              'ホーム',
-            ),
-            bottomItem(
-              Icons.person_outline,
-              'マイページ',
-              selected: true,
-            ),
-          ],
+        BottomNavigationBarItem(
+          icon: Icon(Icons.home),
+          label: 'ホーム',
         ),
-      ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person),
+          label: 'マイページ',
+        ),
+      ],
     );
   }
-
 
   // PC・タブレット用レイアウト（左メニューなし）
   Widget desktopLayout() {
@@ -818,7 +727,6 @@ Future<void> _reload() async {
             if (!isSmartphone) {
               return desktopLayout();
             }
-
 
             // スマホ
             final menuWidth = constraints.maxWidth * 0.65;
@@ -896,10 +804,8 @@ Future<void> _reload() async {
         ),
       ),
 
-      // 下部メニュー固定
-      bottomNavigationBar: widget.showBottomBar
-          ? buildBottomBar()
-          : null,
+      // 下部メニュー固定（HomePage と同じ BottomNavigationBar）
+      bottomNavigationBar: widget.showBottomBar ? buildBottomBar() : null,
     );
   }
 }
