@@ -86,6 +86,18 @@ class ApiClient {
     }
   }
 
+  // 変わったときに、新しいタイプのキー("mizaru" など)が入る
+static final ValueNotifier<String?> typeChanged = ValueNotifier(null);
+
+static void _checkTypeChange(http.Response res) {
+  final key = res.headers['x-account-type-changed'];
+  if (key != null) {
+    currentUser?['accountType'] = key; // キー名は実際のJSONに合わせる
+    if (currentUser != null) AuthStore.saveUser(currentUser!);
+    typeChanged.value = key;
+  }
+}
+
   /// ログアウト
   static Future<void> logout() async {
     token = null;
