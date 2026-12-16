@@ -118,6 +118,38 @@ class _WelcomePageState extends State<WelcomePage>
                     color: Colors.orange,
                   ),
                 ),
+
+                // ★追加:ぐるぐるの下の Topic
+                const SizedBox(height: 32),
+                const Text(
+                  'Topic',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // ★追加:薄いオレンジの四角形と文字
+                Container(
+                  width: 260,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFE0B2), // 薄いオレンジ
+                  ),
+                  child: const Text(
+                    '今日のトピックがここに表示されます',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF8A4B00),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
